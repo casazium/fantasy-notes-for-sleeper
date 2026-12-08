@@ -113,7 +113,9 @@ export class FantasyNotesSettingTab extends PluginSettingTab {
       s.username = r.user.username;
       s.userId = r.user.userId;
       this.typed = null;
-      this.message = `Checked: ${r.user.username} (${r.user.displayName}).`;
+      const { username, displayName } = r.user;
+      const shown = displayName && displayName.toLowerCase() !== username.toLowerCase() ? ` (${displayName})` : "";
+      this.message = `Checked: ${username}${shown}.`;
       await this.plugin.saveSettings();
       this.refresh();
       if (changed || s.leagues.length === 0) this.plugin.openPicker();

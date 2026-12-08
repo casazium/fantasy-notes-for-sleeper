@@ -32,7 +32,7 @@ export function renderPlayer(id: string, player: Player, rostering: readonly Ros
     properties: {
       sleeper_type: "player",
       sleeper_id: id,
-      position,
+      sleeper_position: position,
       nfl_team: team,
       injury_status: injury,
       rostered_by: rostering.map((r) => links.prop(r.team, r.teamName)),

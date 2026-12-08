@@ -31,7 +31,7 @@ properties:
     displayName: Rank
   note.sleeper_league:
     displayName: League
-  note.position:
+  note.sleeper_position:
     displayName: Position
   note.nfl_team:
     displayName: NFL team
@@ -67,11 +67,11 @@ views:
         - 'sleeper_type == "player"'
         - '!rostered_by.isEmpty()'
     groupBy:
-      property: position
+      property: sleeper_position
       direction: ASC
     order:
       - file.name
-      - position
+      - sleeper_position
       - nfl_team
       - injury_status
       - rostered_by
@@ -90,7 +90,7 @@ views:
       direction: ASC
     order:
       - file.name
-      - position
+      - sleeper_position
       - nfl_team
       - injury_status
       - rostered_by

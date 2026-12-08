@@ -52,12 +52,13 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`, `matchup.ts`, `transactions.ts`: pure renderers |
 | `src/sync/weeks.ts` | Which matchup weeks and transaction rounds a sync fetches (pure) |
 | `src/sync/base.ts` | `Sleeper.base` content, `ensureBase` and `recreateBase` |
-| `src/sync/rollover.ts` *planned, milestone 7* | Follow `previous_league_id` into a new season (pure) |
+| `src/sync/rollover.ts` | Season rollover: which tracked leagues to look for, their renewals by `previous_league_id`, and the tracked list after (pure) |
 | `src/vault/index.ts` | (`sleeper_type`, `sleeper_id`) to file from every note's frontmatter, duplicates (oldest wins), taken paths, `waitForMetadata` |
 | `src/vault/noteWriter.ts` | `resolveNote` (find or create with the skeleton) and `writeNote` (body, then owned properties, each only if changed) |
 | `src/vault/sections.ts`, `paths.ts`, `links.ts` | The generated region and skeleton; file and folder names; property and body links (pure apart from the two Obsidian link calls) |
 | `tests/unit/` | Unit tests (`*.test.ts`) |
 | `tests/live.test.ts` | Opt-in checks against the real Sleeper API |
+| `tests/demo-vault.ts` | Writes a made-up league's notes, synced by the real engine, for the README and listing screenshots (`docs/`, `listing/`) |
 | `tests/fixtures/` | `recorded/` real responses (anonymised) and `built/` hand-made ones for game data; see its README |
 | `tests/helpers.ts` | Fixture loader and a fake Sleeper server for the shim's `requestUrl` |
 | `tests/fake-vault.ts` | A fake vault, metadata cache and file manager over note text, with a small YAML subset, counting every write |
@@ -86,6 +87,8 @@ Found on 2026-12-08 (milestone 6), with the test league (10 teams, `playoff_week
 - **`state.week`** was 14 on Tuesday 8 December while `display_week` was 13: `week` moves to the next week early in the week, before that week's games. The current week's matchup note therefore exists before its games are played, as PROPOSAL.md's test list expects. The plugin uses only `week`.
 - **Transaction rounds** 0, 1 and 2 return 200 with an empty list for a league without transactions.
 - **Not yet observable:** what `state.week` and `season_type` do in the NFL postseason (January), which round holds offseason transactions, and the `waiver` and `commissioner` types (the test league has no transactions until its 2027 season, and the test account has no 2026 league). `npm run test:live` logs all of these for the test league and every league the test user has in `league_season`; run it in January and after a real league's first waiver run, and record the results here. Until then the plugin fetches round 1 for a league that hasn't started, and unit tests use the hand-made `built/transactions-3.json`.
+
+Rollover (milestone 7): a renewed league is found through the user's leagues list for `league_season`, which leaves a league out until its draft is done (see 2026-12-08 above). So a renewed dynasty league is followed only once its new season's draft (often a rookie draft) has run; until then the old season stays tracked, as PROPOSAL.md's "Lifecycle" says. Not yet seen live: the test account has no league that has been renewed.
 
 ## Releasing
 

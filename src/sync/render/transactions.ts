@@ -75,5 +75,7 @@ function entry(tx: Transaction, team: (r: number) => string, player: (id: string
     if (dropped.length > 0) doing.push(`drops ${list(dropped)}`);
     if (doing.length > 0) parts.push(`${team(r)} ${doing.join(" and ")}`);
   }
-  return `**${[date, label].filter(Boolean).join(" · ")}:** ${parts.length > 0 ? parts.join("; ") : "no players, picks or FAAB moved"}.`;
+  const text = parts.length > 0 ? parts.join("; ") : "no players, picks or FAAB moved";
+  // A name such as "Omar Cooper Jr." already ends the sentence.
+  return `**${[date, label].filter(Boolean).join(" · ")}:** ${text}${text.endsWith(".") ? "" : "."}`;
 }

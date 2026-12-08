@@ -135,7 +135,7 @@ describe("renderPlayer", () => {
   it("lists every team that rosters the player, and each league once", () => {
     const r = renderPlayer("4046", { first_name: "Patrick", last_name: "Mahomes", position: "QB", team: "KC", injury_status: null }, rostering, links);
     assert.deepEqual(r.properties, {
-      sleeper_type: "player", sleeper_id: "4046", position: "QB", nfl_team: "KC", injury_status: null,
+      sleeper_type: "player", sleeper_id: "4046", sleeper_position: "QB", nfl_team: "KC", injury_status: null,
       rostered_by: ["P[team:1:1|Alpha]", "P[team:1:2|Beta]", "P[team:2:5|Gamma]"],
       sleeper_leagues: ["P[league:1|One]", "P[league:2|Two]"],
     });
@@ -150,7 +150,7 @@ describe("renderPlayer", () => {
 
   it("leaves out a missing position", () => {
     const r = renderPlayer("9", { team: "XYZ", injury_status: "IR." }, [], links);
-    assert.equal(r.properties.position, null);
+    assert.equal(r.properties.sleeper_position, null);
     assert.match(r.body, /^\*\*XYZ\.\*\* IR\.\n/);
   });
 });
@@ -217,12 +217,18 @@ describe("renderTransactions", () => {
       { type: "swap_thing", status: "complete", created: 2, roster_ids: [9], adds: { "4046": 9 } },
       { status: "complete", created: 1, roster_ids: [] },
       { type: "waiver", status: "complete", roster_ids: [4], adds: { "1": 4, "2": 4 }, drops: { "3": 4 }, draft_picks: [{ round: 2, owner_id: 4 }] },
-    ], { "1": { first_name: "A", last_name: "One" } }, links);
+      { type: "free_agent", status: "complete", roster_ids: [4], adds: { "5": 4 } },
+    ], { "1": { first_name: "A", last_name: "One" }, "5": { first_name: "Omar", last_name: "Cooper Jr." } }, links);
     assert.equal(odd.body.split("\n").slice(4).join("\n"), [
       `- **1969-12-31 · swap_thing:** B[team:${B}:9|Team 9] adds B[player:4046|Player 4046].`,
       "- **1969-12-31 · Unknown type:** no players, picks or FAAB moved.",
       `- **Waiver claim:** B[team:${B}:4|delta_mgr] adds B[player:1|A One], B[player:2|Player 2] and ? round 2 (unknown team's pick) and drops B[player:3|Player 3].`,
+      `- **Free agent:** B[team:${B}:4|delta_mgr] adds B[player:5|Omar Cooper Jr.].`,
     ].join("\n"));
+    // As plain text (no note to link), a name ending in a full stop ends the sentence.
+    const plain: Links = { prop: (_, d) => d, body: (_, d) => d };
+    const jr = renderTransactions(model, [{ type: "free_agent", status: "complete", roster_ids: [4], adds: { "5": 4 } }], { "5": { first_name: "Omar", last_name: "Cooper Jr." } }, plain);
+    assert.match(jr.body, /adds Omar Cooper Jr\.$/);
   });
 
   it("keeps Sleeper's order for entries made at the same time", () => {
