@@ -3,17 +3,17 @@
 The automated tests cover the API client, the derivation rules, the note writer and the renderers. They can't cover Obsidian's UI, Bases or a real sync. Run these checks in `test-vault/` with Obsidian 1.10.3 or newer: `npm run build`, then copy `main.js`, `manifest.json` and `styles.css` into `test-vault/.obsidian/plugins/fantasy-notes-for-sleeper/`. Quit and reopen Obsidian after copying a new build: *View → Force Reload* keeps running the old plugin code.
 
 ## Milestone 1: scaffold
-- [ ] The plugin appears in Settings → Community plugins as **Fantasy Notes for Sleeper** and turns on without errors in the developer console.
-- [ ] Its settings tab opens and is empty.
+- [x] The plugin appears in Settings → Community plugins as **Fantasy Notes for Sleeper** and turns on without errors in the developer console.
+- [x] Its settings tab opens and is empty (milestone 1 only; milestone 3 filled it).
 
 ## Milestone 3: settings, league picker and sync shell
-- [ ] With no username checked, **Sync now** (command or ribbon icon) shows a notice and opens the plugin's settings.
-- [ ] Typing in the username field makes no request (developer console, Network tab); an unknown name shows "There is no Sleeper user named …" after **Check**.
-- [ ] **Check** with a real username shows "Checked: …" and opens the league picker with the season before `league_season`, that season and the next.
-- [ ] In the picker, "Add league by ID or link" rejects an invite link (`sleeper.com/i/…`) and an unknown ID with a clear message, and finds `SLEEPER_TEST_LEAGUE_ID` by ID, by `https://sleeper.com/leagues/<id>/…` and by `https://sleeper.com/beta/leagues/<id>/…`, showing its name and season before **Add**.
-- [ ] Closing the picker shows the tracked leagues in settings; the trash button (or Delete on 1.13+) untracks one; they persist after restarting Obsidian.
-- [ ] With a username but no leagues, **Sync now** opens the picker.
-- [ ] **Sync now** shows "Sleeper sync: 0 created, 0 updated, 0 unchanged, 0 errors, 0 duplicates." and updates the last sync time in settings and in the status bar (desktop).
+- [x] With no username checked, **Sync now** (command or ribbon icon) shows a notice and opens the plugin's settings.
+- [x] Typing in the username field makes no request (developer console, Network tab); an unknown name shows "There is no Sleeper user named …" after **Check**.
+- [x] **Check** with a real username shows "Checked: …" and opens the league picker with the season before `league_season`, that season and the next.
+- [x] In the picker, "Add league by ID or link" rejects an invite link (`sleeper.com/i/…`) and an unknown ID with a clear message, and finds `SLEEPER_TEST_LEAGUE_ID` by ID, by `https://sleeper.com/leagues/<id>/…` and by `https://sleeper.com/beta/leagues/<id>/…`, showing its name and season before **Add**.
+- [x] Closing the picker shows the tracked leagues in settings; the trash button (or Delete on 1.13+) untracks one; they persist after restarting Obsidian.
+- [x] With a username but no leagues, **Sync now** opens the picker.
+- [x] **Sync now** shows "Sleeper sync: 0 created, 0 updated, 0 unchanged, 0 errors, 0 duplicates." and updates the last sync time in settings and in the status bar (desktop).
 - [x] With the network off, **Sync now** shows the errors in a notice that stays until dismissed.
 - [ ] Checking a different username clears the tracked leagues and opens the picker.
 - [x] On Obsidian 1.10.3 to 1.12, the same settings are drawn by `display()` and redraw after Check and the picker.
@@ -21,13 +21,13 @@ The automated tests cover the API client, the derivation rules, the note writer 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS): the first-run notice, an unknown username, Check, the picker (the test league listed under 2027), an invite link rejected, the test league found by its address and added, the settings redraw, and Sync now with zero counts and the last sync time. Not yet done: mobile, Obsidian before 1.13, the network-off case, and a second Sync now while one runs (the first finished too fast; the lock is unit-tested).
 
 ## Milestone 5: leagues, teams, players and the base
-- [ ] **Sync now** with a tracked league creates `<folder>/<season>/<league>/<league>.md`, a note per team in `Teams/`, a note per rostered player in `<folder>/Players/`, and `<folder>/Sleeper.base`; the notice counts them as created.
-- [ ] The league note's standings table links every team note, in rank order; each team note links its league and every rostered player.
-- [ ] `Sleeper.base` opens with the Standings (grouped by league, by rank), Players (grouped by position) and Injuries (grouped by status) views.
-- [ ] A second **Sync now** reports every note unchanged and changes no file (compare modification times).
-- [ ] A property, a tag and text under **My notes** added to a team or player note are still there after a sync.
+- [x] **Sync now** with a tracked league creates `<folder>/<season>/<league>/<league>.md`, a note per team in `Teams/`, a note per rostered player in `<folder>/Players/`, and `<folder>/Sleeper.base`; the notice counts them as created.
+- [x] The league note's standings table links every team note, in rank order; each team note links its league and every rostered player.
+- [x] `Sleeper.base` opens with the Standings (grouped by league, by rank), Players (grouped by position) and Injuries (grouped by status) views.
+- [x] A second **Sync now** reports every note unchanged and changes no file (compare modification times).
+- [x] A property, a tag and text under **My notes** added to a team or player note are still there after a sync.
 - [ ] With two tracked leagues sharing a player, the player's note lists both teams and both leagues.
-- [ ] `players.json` is in the plugin's folder and `data.json` stays small; a sync within 24 hours of the last makes no request to `/players/nfl` (Network tab).
+- [x] `players.json` is in the plugin's folder and `data.json` stays small; a sync within 24 hours of the last makes no request to `/players/nfl` (Network tab).
 - [x] **Recreate base** keeps the old base as `Sleeper (old).base` and opens a fresh one.
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sync created 1 league, 10 team and 230 player notes and the base (about 20 seconds); the standings link every team; all three base views show the notes (Injuries: 66 players, matching the notes with an injury status); a second sync reported 241 unchanged and changed no file. `players.json` is 885 KB, `data.json` 236 bytes. Obsidian's frontmatter writer drops the quotes around team IDs such as `…:1`; YAML still reads them as text. Not yet done: two leagues sharing a player (no second real league; covered by unit tests), **Recreate base** in Obsidian, mobile.
@@ -36,7 +36,7 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sy
 - [ ] **Sync now** with a league in season creates `<league>/Matchups/W01.md` to the current week, each with a table of pairings that links both teams and shows their points, and "No game" for byes; and `<league>/Transactions.md` listing completed transactions newest first, with dates, teams, players, picks and FAAB.
 - [ ] A second **Sync now** fetches only the current and previous weeks' matchups (Network tab) and changes no file.
 - [ ] A deleted week's note is created again by the next sync; text under **My notes** in a matchup note is kept.
-- [ ] A league that hasn't started gets a `Transactions.md` saying there are none yet, and no matchup notes, without errors.
+- [x] A league that hasn't started gets a `Transactions.md` saying there are none yet, and no matchup notes, without errors.
 - [ ] A league whose season is over gets every week up to its last week.
 - [ ] In a vault synced in two time zones, transaction dates are the same.
 
@@ -60,6 +60,22 @@ Dataview 0.5.70, desktop, the same day: both README queries run. The first showe
 Lifecycle on desktop, the same day: with the notes folder changed, a deleted player note was created again in the new folder (with a new `Sleeper.base` there), and a note in the old folder was still updated. Untracking the only league kept all its notes, and Sync now then opened the picker. Not checked: `rostered_by` losing an untracked league's teams (needs two tracked leagues; covered by unit tests), and changing the username (needs a second Sleeper account).
 
 Still to do: rollover (needs a renewed league), the username change, and untracking one of two leagues.
+
+## Checklist housekeeping
+
+On 2026-12-08 the milestone 1, 3, 5 and 6 boxes above were ticked from the evidence recorded in this file: the clean installs and lifecycle checks in milestone 7, the checklist audit below, the Obsidian 1.12 check and the 0.2.0 mobile checks. In particular:
+
+- **Typing makes no request:** checked in the code and by unit tests, not in the Network tab.
+- **Add league by ID or link:** each case was tried on Android for 0.2.0.
+- **The player list within 24 hours:** shown by `players.json` keeping its modification time across syncs, not in the Network tab.
+
+Still open, and why:
+
+- **Need a second Sleeper account:** a username change.
+- **Need two tracked leagues:** two leagues sharing a player, and untracked teams leaving `rostered_by`. Both are unit-tested.
+- **Need a league in season:** every matchup and transaction check in milestone 6 except the not-started league, and "Heroes' pick" in a real transaction. Unit tests cover them with recorded fixtures.
+- **Need February 2027:** the rollover checks in milestone 7.
+- **Need devices in two time zones:** transaction dates; `npm run test:zones` covers this.
 
 ## 0.1.0 release test pass
 
@@ -155,7 +171,7 @@ Run on 2026-12-08 for 0.2.0 (RELEASE.md's "Full test pass"): `main` at the merge
 1. **Automated:** `npm run lint` (no warnings), `npm run build`, `npm run test:coverage` (235 pass; lines 96.2, branches 98.3, functions 100) and `npm run test:zones` pass.
 2. **Live API:** `npm run test:live` passes (245).
 3. **Desktop:** the "Milestone D2" and "Milestone D3" checks above, whose builds match this commit's source (`main` has the same tree as the D3 branch). Each ended with a second sync that wrote no file.
-4. **Android emulator and iPhone:** not rerun. 0.2 adds requests and notes but no new UI or platform code; mobile sync was checked for 0.1.0.
+4. **Android emulator and iPhone:** done after the release; see "0.2.0 on mobile" below.
 5. **Release notes:** `CHANGELOG.md` has a 0.2.0 section.
 
 ## Obsidian 1.12
@@ -166,3 +182,20 @@ Done on 2026-12-08 with Obsidian 1.12.7 (macOS, from Obsidian's GitHub releases)
 - The settings tab was drawn by `display()`: the intro, username with Check, the tracked league, Choose leagues, notes folder and last sync.
 - The trash button untracked the league and the tab redrew with "No leagues yet". Check then opened the picker (2027, 2026 and 2025 seasons, and "Add league by ID or link"). Choosing the league and Done redrew the tab with it.
 - **Sync now:** 243 created, 0 errors, and `Sleeper.base`; the second sync reported 243 unchanged and no file's modification time moved. The base's Standings view opened, grouped by league. The last sync time showed in settings and the status bar.
+
+## 0.2.0 on mobile
+
+Done on 2026-12-08 with Obsidian 1.15.1 and the 0.2.0 build.
+
+- **Android emulator:** run in the vault last synced by 0.1.
+  - The first sync reported 1 created (`Draft.md`), 240 updated (230 player notes gained their draft line, and 10 team notes their Draft picks section), 2 unchanged and no errors. The second sync reported 243 unchanged and no file's modification time moved.
+  - The draft note's round tables fit the phone's width. A team note showed 2028 to 2030, rounds 1 to 3.
+  - The player list was not downloaded again within 24 hours.
+  - In the picker, "Add league by ID or link":
+    - rejected an invite link;
+    - said no league has an unknown ID;
+    - found the test league by its ID, by its `sleeper.com/leagues/…` address and by its `sleeper.com/beta/leagues/…` address, marking it "Already tracked".
+- **iPhone (iPhone Mirroring):** run in the iCloud vault after restarting Obsidian with the 0.2.0 plugin files.
+  - Sync Sleeper leagues from the mobile menu updated 132 player notes whose Sleeper data had changed since the desktop sync that morning; their text matched the Android notes. There were no errors.
+  - The next sync reported 0 created, 0 updated and 243 unchanged.
+  - The draft note opened with its properties and round tables.
