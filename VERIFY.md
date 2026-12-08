@@ -139,3 +139,11 @@ Desktop test vault, Obsidian 1.15.1, on 2026-12-08, with this branch's build (qu
 - **Player notes:** the first pick's note reads "Drafted 1.01 (1 overall) by Team 2 in <league> 2027 Draft", linking the team and the draft note.
 - **Second sync:** 0 created, 0 updated, 243 unchanged.
 - Not checked live: a draft in progress, an auction, keepers, a league with two drafts. Unit tests cover them with `built/` fixtures.
+
+## Milestone D3: future picks and transaction links (0.2)
+
+Desktop test vault, Obsidian 1.15.1, on 2026-12-08, after copying this branch's build and reopening Obsidian:
+
+- **First sync:** 0 created, 10 updated (every team note gains its Draft picks section), 233 unchanged, no errors. The test league is dynasty with 3 future rounds and its 2027 draft is done, so each team lists `2028`, `2029` and `2030`: round 1, round 2, round 3. It has no traded picks, so no team shows another team's pick or "Traded away".
+- **Second sync:** 0 created, 0 updated, 243 unchanged.
+- Not checked live: traded future picks and a traded pick in the transaction log (the test league has no trades). Unit tests cover them with `built/traded-picks.json` and `built/transactions-3.json`.

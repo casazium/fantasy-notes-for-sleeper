@@ -37,12 +37,14 @@ Sleeper/
         Team Name.md
       Matchups/
         W01.md … W17.md
+      Draft.md
 ```
 
 - **League note**: scoring type, roster slots, your team, and a standings table linking every team.
 - **Team note**: manager, record, rank, points for and against, and the starters, bench, reserve and taxi, each linking its player note.
 - **Player note**: position, NFL team, injury status, and every team in your tracked leagues that rosters the player. There is one note per player, shared by all your leagues and seasons, and only for players on a tracked roster, never the whole NFL. A dropped player's note is kept, with empty roster lists.
 - **Matchup notes**: one per week, with each game, both teams linked, and their points. Teams without a game (a bye, or out of the playoffs) are listed too. The first sync writes every week so far; later syncs refresh only the current and previous weeks, so stat corrections arrive. Delete a week's note and the next sync writes it again.
+- **Draft notes**: one per draft once it has started, with every pick by round: team, player, position, keepers, and the price in an auction. Player notes say where they were drafted, and team notes in dynasty leagues list the team's draft picks for the next three seasons, including picks traded in and out. Sleeper has no ADP data, so the notes show only where each player went.
 - **Transactions**: one note per league and season listing completed trades, waiver claims, free-agent moves and commissioner moves, newest first. Each entry has its date (US Eastern time, so every device shows the same date) and who got and dropped which players, draft picks and FAAB.
 
 ![A team note with its roster, and a player note](docs/team.png)
@@ -60,6 +62,7 @@ You can rename and move the notes: the plugin finds them by `sleeper_type` and `
 | Player | `sleeper_type`, `sleeper_id`, `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by`, `sleeper_leagues` |
 | Matchup | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `sleeper_week`, `pairings` |
 | Transactions | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `sleeper_count` |
+| Draft | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `draft_type`, `draft_status`, `sleeper_rounds`, `sleeper_count` |
 
 `sleeper_league`, `my_team`, `rostered_by` and `sleeper_leagues` are links (the last two are lists). Names that you might already use for your own properties carry a `sleeper_` prefix. The player's position is `sleeper_position` because Dataview ignores a property named `position`.
 
@@ -109,7 +112,7 @@ SORT points_for DESC
 ## Network use (disclosure)
 
 - The plugin talks only to Sleeper's public read-only API, `https://api.sleeper.app/v1`, and only when you press **Check**, open the league picker, add a league by ID, or sync.
-- A sync reads the current NFL season and week, then each tracked league's settings, managers, rosters, the matchups of the weeks it needs, and every week's transactions. In a new league year it also reads your leagues list to find renewals.
+- A sync reads the current NFL season and week, then each tracked league's settings, managers, rosters, the matchups of the weeks it needs, every week's transactions, its drafts and their picks, and its traded draft picks. In a new league year it also reads your leagues list to find renewals.
 - The NFL player list (about 15 MB) is downloaded at most once a day and kept, trimmed to five fields, in `players.json` in the plugin's folder.
 - Requests carry your Sleeper username or user ID and league IDs, nothing else. There is no telemetry or analytics, and none of your notes are sent anywhere.
 - Fantasy Notes for Sleeper is not made by or affiliated with Sleeper.

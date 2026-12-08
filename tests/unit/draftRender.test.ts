@@ -1,11 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "../helpers";
-import { leagueModel, type Links } from "../../src/sync/render/common";
+import { leagueModel, type Links, type TeamModel } from "../../src/sync/render/common";
 import { draftDisplayName, draftPicksByPlayer, playerDraftLine, renderDraft } from "../../src/sync/render/draft";
 import { renderPlayer } from "../../src/sync/render/player";
-import { draftOrder, startedDrafts, type StartedDraft } from "../../src/sleeper/drafts";
-import type { Draft, DraftSelection, League, LeagueUser, Player, Roster } from "../../src/sleeper/types";
+import { renderTeam } from "../../src/sync/render/team";
+import { draftOrder, futurePicks, startedDrafts, type StartedDraft } from "../../src/sleeper/drafts";
+import type { Draft, DraftPick, DraftSelection, League, LeagueUser, Player, Roster } from "../../src/sleeper/types";
 
 const links: Links = {
   prop: (to, d) => `P[${to.type}:${to.id}|${d}]`,
@@ -100,5 +101,43 @@ describe("where a player was drafted", () => {
       `Drafted for $58 by B[team:${B}:1|Gridiron | Gang [#1]] in B[draft:1200000000000000201|Built Test League 2026 Draft] as a keeper.`,
       `Drafted 1.01 (1 overall) by B[team:${B}:1|Gridiron | Gang [#1]] in B[draft:1200000000000000201|Built Test League 2026 Draft].`,
     ].join("\n"));
+  });
+});
+
+describe("future picks on team notes (0.2)", () => {
+  const traded = fixture<DraftPick[]>("built/traded-picks.json");
+  const dynasty: League = { ...fixture<League>("built/league.json"), settings: { type: 2, draft_rounds: 2 } };
+  const holdings = futurePicks(dynasty, [1, 2, 3, 4], traded, true);
+  const team = (r: number) => model.teams.find((t) => t.rosterId === r) as TeamModel;
+  const section = (body: string) => body.slice(body.indexOf("### Draft picks"));
+
+  it("lists the rounds a team owns by season, naming the original team of a traded pick", () => {
+    assert.equal(section(renderTeam(model, team(2), players, links, holdings).body), [
+      "### Draft picks",
+      "",
+      "- 2027: round 1, round 1 (B[team:1200000000000000001:3|Team 3]'s pick), round 2",
+      "- 2028: round 1, round 2",
+      "- 2029: round 1, round 2",
+      "",
+      "Traded away: 2031 round 1 to B[team:1200000000000000001:3|Team 3].",
+    ].join("\n"));
+  });
+
+  it("shows a traded pick as traded away on the original team's note, with only an apostrophe after an s", () => {
+    const named = { ...model, teams: model.teams.map((t) => (t.rosterId === 1 ? { ...t, name: "Hail Mary Heroes" } : t)) };
+    const body = renderTeam(named, team(4), players, links, holdings).body;
+    assert.match(body, /- 2028: round 1, round 2 \(B\[team:1200000000000000001:1\|Hail Mary Heroes\]' pick\), round 2\n/);
+    assert.match(renderTeam(named, team(1), players, links, holdings).body, /\nTraded away: 2028 round 2 to B\[team:1200000000000000001:4\|delta_mgr\]\.$/);
+  });
+
+  it("says None when a team has traded all its picks, and names a team outside the league by its roster", () => {
+    const all = futurePicks(fixture<League>("built/league.json"), [1, 2], [{ season: "2027", round: 1, roster_id: 1, owner_id: 9 }], true);
+    assert.equal(section(renderTeam(model, team(1), players, links, all).body), "### Draft picks\n\nNone.\n\nTraded away: 2027 round 1 to B[team:1200000000000000001:9|Team 9].");
+  });
+
+  it("has no Draft picks section when the team has no future picks, in a league that isn't dynasty", () => {
+    const none = futurePicks(fixture<League>("built/league.json"), [1, 2, 3, 4], [], true);
+    assert.doesNotMatch(renderTeam(model, team(1), players, links, none).body, /Draft picks/);
+    assert.doesNotMatch(renderTeam(model, team(1), players, links).body, /Draft picks/);
   });
 });

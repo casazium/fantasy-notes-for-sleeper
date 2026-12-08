@@ -248,6 +248,9 @@ describe("transactions", () => {
     assert.equal(draftPickLabel({}, team), "? round ? (unknown team's pick)");
     assert.equal(draftPickLabel({ season: "2027", round: 2, roster_id: 1 }, () => "Hail Mary Heroes"), "2027 round 2 (Hail Mary Heroes' pick)");
     assert.equal(draftPickLabel({ season: "2027", round: 2, roster_id: 1 }, () => "THE BOSS"), "2027 round 2 (THE BOSS' pick)");
+    // The original team can be shown as a link, with the possessive after it.
+    assert.equal(draftPickLabel({ season: "2027", round: 2, roster_id: 1 }, () => "THE BOSS", (r, n) => `[[${r}|${n}]]`), "2027 round 2 ([[1|THE BOSS]]' pick)");
+    assert.equal(draftPickLabel({ season: "2027", round: 2 }, () => "x", () => "never"), "2027 round 2 (unknown team's pick)");
   });
 });
 

@@ -162,7 +162,7 @@ Version 0.2 adds the first post-MVP item: a note for each draft, where each play
 
 - **Draft note body:** one line with the type, teams, rounds and status, then a table per round: pick label, overall pick, team (link), player (link or text), position, and, for an auction, the price.
 - **Player note:** the generated region adds one line per pick, `Drafted <round>.<nn> (<pick_no> overall) by <team> in <draft note link>`, oldest season first. No new property.
-- **Team note:** for a dynasty league, the generated region adds a **Draft picks** section: by season, the rounds the team owns (`round 1, round 2 (Hail Mary Heroes' pick)`), then `Traded away:` its own picks now owned by others, with the new owner. Each team is linked. No new property.
+- **Team note:** the generated region adds a **Draft picks** section, for a dynasty league, or in any league for a team with traded picks: by season, the rounds the team owns (`round 1, round 2 (Hail Mary Heroes' pick)`), then `Traded away:` its own picks now owned by others, with the new owner. Each team is linked. No new property.
 - **Base:** unchanged. A sync never changes an existing `Sleeper.base`.
 
 ### Data each note needs (additions)
@@ -171,12 +171,12 @@ Version 0.2 adds the first post-MVP item: a note for each draft, where each play
 | --- | --- |
 | Draft | that draft's picks, the league's users and rosters, player cache |
 | Player | the drafts list and the picks of every started draft, in every tracked league |
-| Team (dynasty league) | the league's traded picks |
+| Team | the league's drafts list and traded picks (fetched for every league, because a league that isn't dynasty still lists traded picks) |
 | Transactions | nothing new: the original team is already known |
 
-A failed drafts request therefore leaves player notes unchanged for that sync, just as a failed rosters request does, and the notice names it.
+A failed drafts request therefore leaves player notes, and that league's team notes, unchanged for that sync, just as a failed rosters request does, and the notice names it.
 
-**Call count:** each sync adds, per league, one drafts list, one picks request per started draft, and one traded picks request for a dynasty league: usually 3 more calls a league.
+**Call count:** each sync adds, per league, one drafts list, one picks request per started draft, and one traded picks request: usually 3 more calls a league.
 
 ### Milestones
 
@@ -188,12 +188,12 @@ Each on a feature branch with a pull request, ending with build, lint, tests and
 
 ### Checklist (0.2)
 
-- [ ] A draft in progress gets its new picks on the next sync; a finished draft's note is not written again.
-- [ ] A drafted player who was later dropped appears in the draft note as plain text, and no player note is created for them.
-- [ ] A league with two drafts gets `Draft.md` and `Draft 2.md`, matched by `draft_id` after either is renamed.
-- [ ] If the drafts request fails, no player note changes, draft notes are unchanged, and the notice names the error.
-- [ ] A non-dynasty league's team notes show no Draft picks section unless a pick was traded.
-- [ ] A user's text and properties in draft notes survive a sync, like every other note.
+- [x] A draft in progress gets its new picks on the next sync; a finished draft's note is not written again.
+- [x] A drafted player who was later dropped appears in the draft note as plain text, and no player note is created for them.
+- [x] A league with two drafts gets `Draft.md` and `Draft 2.md`, matched by `draft_id` after either is renamed.
+- [x] If the drafts request fails, no player note changes, draft notes are unchanged, and the notice names the error.
+- [x] A non-dynasty league's team notes show no Draft picks section unless a pick was traded.
+- [x] A user's text and properties in draft notes survive a sync, like every other note.
 
 ## Post-MVP and non-goals
 

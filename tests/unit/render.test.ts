@@ -205,7 +205,7 @@ describe("renderTransactions", () => {
       `- **2026-12-06 · Commissioner move:** ${team(3, "Team 3")} drops ${player("1111")}.`,
       `- **2026-10-01 · Waiver claim:** ${team(1, "Gridiron | Gang [#1]")} adds ${player("8132")} ($22 bid) and drops ${player("9999")}.`,
       `- **2026-10-01 · Free agent:** ${team(2, "bravo_mgr")} adds ${player("7564")}.`,
-      `- **2026-09-19 · Trade:** ${team(1, "Gridiron | Gang [#1]")} gets ${player("4034")}; ${team(2, "bravo_mgr")} gets ${player("6794")}, 2027 round 1 (Team 3's pick) and $15 FAAB.`,
+      `- **2026-09-19 · Trade:** ${team(1, "Gridiron | Gang [#1]")} gets ${player("4034")}; ${team(2, "bravo_mgr")} gets ${player("6794")}, 2027 round 1 (B[team:${B}:3|Team 3]'s pick) and $15 FAAB.`,
     ].join("\n"));
   });
 
