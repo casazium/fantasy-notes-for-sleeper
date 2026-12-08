@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Fantasy Notes for Sleeper doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. For ideas and questions, please use [Discussions](https://github.com/casazium/fantasy-notes-for-sleeper/discussions).
+
+        Please remove anything private from what you paste here. Issues are public. There's no need to share your Sleeper username or league ID unless you want to.
+  - type: dropdown
+    id: note-changed
+    attributes:
+      label: Did a sync change or lose your own text or properties in a note?
+      description: If yes, this gets looked at first. File recovery in Obsidian's core plugins can usually bring back the earlier version.
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Track a league and run Sync now
+        2. Open the team note
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: notice
+    attributes:
+      label: The sync notice
+      description: Type what the notice after **Sync now** said, especially any errors.
+      render: text
+  - type: input
+    id: league
+    attributes:
+      label: League type (if relevant)
+      description: For example redraft, keeper or dynasty; best ball; IDP; number of teams; and whether the season has started.
+      placeholder: 12-team dynasty, half PPR, season in progress
+  - type: textarea
+    id: note
+    attributes:
+      label: The note (if relevant)
+      description: Copy it in source mode, since small details matter. The properties block is often enough. Change private names if you like, but keep the structure.
+      render: markdown
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and platform
+      description: Fantasy Notes for Sleeper version (Settings → Community plugins), Obsidian version (Settings → About), and your platform.
+      placeholder: Fantasy Notes for Sleeper 0.1.1, Obsidian 1.12.4, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, or errors from the developer console.
