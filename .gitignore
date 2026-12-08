@@ -1,0 +1,15 @@
+node_modules/
+main.js
+*.js.map
+data.json
+.DS_Store
+
+# Community directory listing assets (screenshots, description), uploaded by hand
+listing/
+
+# Local Claude Code settings (holds the Sleeper test account); the repo is public
+.claude/settings.local.json
+
+# Test vault: keep the notes and the list of enabled plugins, not the build or Obsidian's own state
+test-vault/.obsidian/*
+!test-vault/.obsidian/community-plugins.json

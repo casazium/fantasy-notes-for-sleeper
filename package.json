@@ -1,0 +1,30 @@
+{
+  "name": "fantasy-notes-for-sleeper",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sync a Sleeper fantasy football league into Obsidian notes and a Bases file",
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs",
+    "test": "node tests/run.mjs",
+    "test:coverage": "node tests/run.mjs --coverage",
+    "test:live": "node tests/run.mjs --live",
+    "test:zones": "node tests/run.mjs --zones",
+    "lint": "eslint .",
+    "version": "node version-bump.mjs && git add manifest.json versions.json"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/casazium/fantasy-notes-for-sleeper.git"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "esbuild": "^0.25.12",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "obsidian": "^1.16.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

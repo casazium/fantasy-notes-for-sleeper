@@ -1,0 +1,43 @@
+name: Release
+# Push a tag that matches the version in manifest.json (e.g. `0.1.0`, no "v") to publish a release
+# with the three files Obsidian installs.
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: write
+  id-token: write # for the build-provenance attestation the Obsidian Community review checks
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Check tag matches manifest version
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          [ "$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != manifest version $v"; exit 1; }
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            styles.css
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Notes: this version's section of CHANGELOG.md, or GitHub's generated notes if it has none.
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          if grep -q '[^[:space:]]' notes.md; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --title "$GITHUB_REF_NAME" "${notes[@]}"
