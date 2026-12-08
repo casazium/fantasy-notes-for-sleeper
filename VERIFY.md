@@ -16,7 +16,7 @@ The automated tests cover the API client, the derivation rules, the note writer 
 - [ ] **Sync now** shows "Sleeper sync: 0 created, 0 updated, 0 unchanged, 0 errors, 0 duplicates." and updates the last sync time in settings and in the status bar (desktop).
 - [x] With the network off, **Sync now** shows the errors in a notice that stays until dismissed.
 - [ ] Checking a different username clears the tracked leagues and opens the picker.
-- [ ] On Obsidian 1.10.3 to 1.12, the same settings are drawn by `display()` and redraw after Check and the picker.
+- [x] On Obsidian 1.10.3 to 1.12, the same settings are drawn by `display()` and redraw after Check and the picker.
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS): the first-run notice, an unknown username, Check, the picker (the test league listed under 2027), an invite link rejected, the test league found by its address and added, the settings redraw, and Sync now with zero counts and the last sync time. Not yet done: mobile, Obsidian before 1.13, the network-off case, and a second Sync now while one runs (the first finished too fast; the lock is unit-tested).
 
@@ -157,3 +157,12 @@ Run on 2026-12-08 for 0.2.0 (RELEASE.md's "Full test pass"): `main` at the merge
 3. **Desktop:** the "Milestone D2" and "Milestone D3" checks above, whose builds match this commit's source (`main` has the same tree as the D3 branch). Each ended with a second sync that wrote no file.
 4. **Android emulator and iPhone:** not rerun. 0.2 adds requests and notes but no new UI or platform code; mobile sync was checked for 0.1.0.
 5. **Release notes:** `CHANGELOG.md` has a 0.2.0 section.
+
+## Obsidian 1.12
+
+Done on 2026-12-08 with Obsidian 1.12.7 (macOS, from Obsidian's GitHub releases), started with its own settings folder so it loaded its own app package and not a newer one, and the 0.2.0 build in an empty vault:
+
+- After the trust prompt the plugin loaded, with its ribbon icon and status bar.
+- The settings tab was drawn by `display()`: the intro, username with Check, the tracked league, Choose leagues, notes folder and last sync.
+- The trash button untracked the league and the tab redrew with "No leagues yet". Check then opened the picker (2027, 2026 and 2025 seasons, and "Add league by ID or link"). Choosing the league and Done redrew the tab with it.
+- **Sync now:** 243 created, 0 errors, and `Sleeper.base`; the second sync reported 243 unchanged and no file's modification time moved. The base's Standings view opened, grouped by league. The last sync time showed in settings and the status bar.
