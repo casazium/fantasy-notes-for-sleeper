@@ -114,6 +114,10 @@ SORT points_for DESC
 - Requests carry your Sleeper username or user ID and league IDs, nothing else. There is no telemetry or analytics, and none of your notes are sent anywhere.
 - Fantasy Notes for Sleeper is not made by or affiliated with Sleeper.
 
+## Feedback
+
+Please report problems on the [issue tracker](https://github.com/casazium/fantasy-notes-for-sleeper/issues/new?template=bug_report.yml), with the text of the sync notice if there was one. For ideas, feature requests and questions, use [Discussions](https://github.com/casazium/fantasy-notes-for-sleeper/discussions).
+
 ## Development
 
 ```
