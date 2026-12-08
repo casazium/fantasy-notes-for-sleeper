@@ -1,6 +1,6 @@
 /**
  * One sync run, in the steps of PROPOSAL.md's "How a sync runs": fetch, index, decide, resolve every
- * file, render and write, report. Season rollover arrives in milestone 7.
+ * file, render and write, report.
  */
 import type { App } from "obsidian";
 import type { TrackedLeague } from "../settingsData";
@@ -8,7 +8,7 @@ import { errorText } from "../sleeper/account";
 import type { SleeperClient } from "../sleeper/client";
 import { rosteredPlayers } from "../sleeper/derive";
 import type { PlayerCache } from "../sleeper/playerCache";
-import { weeksToSync } from "../sleeper/seasons";
+import { seasonNumber, weeksToSync } from "../sleeper/seasons";
 import type { League, LeagueUser, Matchup, NflState, Player, Roster, Transaction } from "../sleeper/types";
 import { NoteIndex, waitForMetadata } from "../vault/index";
 import { bodyLink, cleanDisplay, linkMaker, propertyLink } from "../vault/links";
@@ -21,6 +21,7 @@ import { renderMatchup } from "./render/matchup";
 import { renderPlayer, type Rostering } from "./render/player";
 import { displayName, renderTeam } from "./render/team";
 import { renderTransactions } from "./render/transactions";
+import { applyRenewals, findRenewals, olderLeagues, type Renewal } from "./rollover";
 import { matchupWeeksToFetch, transactionRounds } from "./weeks";
 
 /** A tracked league whose settings, users and rosters all arrived. */
@@ -45,6 +46,8 @@ export interface SyncResult {
   info: string[];
   state: NflState | null;
   leagues: FetchedLeague[];
+  /** Leagues renewed for a new season this sync: the settings track `to` in place of `from`. */
+  renewals: Renewal[];
 }
 
 export interface SyncContext {
@@ -59,28 +62,68 @@ export interface SyncContext {
   waitMs?: number;
 }
 
-const emptyResult = (): SyncResult => ({ created: 0, updated: 0, unchanged: 0, duplicates: [], errors: [], missingMarkers: [], info: [], state: null, leagues: [] });
+const emptyResult = (): SyncResult => ({ created: 0, updated: 0, unchanged: 0, duplicates: [], errors: [], missingMarkers: [], info: [], state: null, leagues: [], renewals: [] });
 
 /** A whole sync: fetch every tracked league, then write the notes whose data arrived. */
 export async function runSync(ctx: SyncContext): Promise<SyncResult> {
-  const result = await fetchLeagues(ctx.client, ctx.leagues);
-  await writeNotes(ctx, result);
+  const result = await fetchLeagues(ctx.client, ctx.leagues, ctx.userId);
+  await writeNotes({ ...ctx, leagues: applyRenewals(ctx.leagues, result.renewals) }, result);
   return result;
 }
 
-/** Step 2: `state/nfl` and each tracked league's settings, managers and rosters. */
-export async function fetchLeagues(client: SleeperClient, tracked: readonly TrackedLeague[]): Promise<SyncResult> {
+/**
+ * Step 2: `state/nfl`, season rollover (when `userId` is given), then each tracked league's settings,
+ * managers and rosters.
+ */
+export async function fetchLeagues(client: SleeperClient, tracked: readonly TrackedLeague[], userId?: string): Promise<SyncResult> {
   const result = emptyResult();
-  const [state, ...leagues] = await Promise.all([
-    client.getState().then(
-      (s) => { if (!s) result.errors.push("Season and week: Sleeper sent nothing."); return s; },
-      (e) => { result.errors.push(`Season and week: ${errorText(e)}`); return null; },
-    ),
-    ...tracked.map((t) => fetchLeague(client, t, result.errors)),
-  ]);
+  const state = await client.getState().then(
+    (s) => { if (!s) result.errors.push("Season and week: Sleeper sent nothing."); return s; },
+    (e) => { result.errors.push(`Season and week: ${errorText(e)}`); return null; },
+  );
   result.state = state;
+  if (state && userId) result.renewals = await rollOver(client, userId, seasonNumber(state.league_season), tracked, result);
+  const leagues = await Promise.all(applyRenewals(tracked, result.renewals).map((t) => fetchLeague(client, t, result.errors)));
   result.leagues = leagues.filter((l): l is FetchedLeague => l !== null);
   return result;
+}
+
+const seasonLabel = (t: TrackedLeague) => `${t.name}${t.season ? ` (${t.season})` : ""}`;
+
+/**
+ * Looks for next season's league of every tracked league from an older season. A league that isn't
+ * in the user's own leagues list (one added by ID) can't be followed, so the notice says what to do.
+ */
+async function rollOver(client: SleeperClient, userId: string, leagueSeason: number, tracked: readonly TrackedLeague[], result: SyncResult): Promise<Renewal[]> {
+  const older = olderLeagues(tracked, leagueSeason);
+  if (older.length === 0) return [];
+  let renewals: Renewal[];
+  try {
+    renewals = findRenewals(older, await client.getUserLeagues(userId, leagueSeason));
+  } catch (e) {
+    result.errors.push(`New season: couldn't look for ${leagueSeason} leagues: ${errorText(e)}`);
+    return [];
+  }
+  for (const r of renewals) result.info.push(`${seasonLabel(r.from)} was renewed for ${r.to.season || leagueSeason}: now syncing ${seasonLabel(r.to)}. The old season's notes stay as they are.`);
+
+  // Of the rest, the ones missing from the user's own list for their season were added by ID.
+  const waiting = older.filter((t) => !renewals.some((r) => r.from.id === t.id));
+  const seasons = [...new Set(waiting.map((t) => seasonNumber(t.season)))];
+  await Promise.all(seasons.map(async (season) => {
+    let mine: Set<string>;
+    try {
+      mine = new Set((await client.getUserLeagues(userId, season)).map((l) => l.league_id ?? ""));
+    } catch (e) {
+      result.errors.push(`New season: couldn't read your ${season} leagues: ${errorText(e)}`);
+      return;
+    }
+    for (const t of waiting) {
+      if (seasonNumber(t.season) === season && !mine.has(t.id)) {
+        result.info.push(`${seasonLabel(t)} isn't in your Sleeper leagues, so its ${leagueSeason} season can't be found automatically. Once it's renewed, add the new league by ID or link in settings.`);
+      }
+    }
+  }));
+  return renewals;
 }
 
 /** A league's settings, users and rosters, or null (with the reason in `errors`) if any of them failed. */
@@ -96,7 +139,7 @@ async function fetchLeague(client: SleeperClient, t: TrackedLeague, errors: stri
     attempt("managers", client.getLeagueUsers(t.id)),
     attempt("rosters", client.getRosters(t.id)),
   ]);
-  const label = `${t.name}${t.season ? ` (${t.season})` : ""}`;
+  const label = seasonLabel(t);
   // A league that no longer exists also fails its users and rosters; one line says why.
   if (missing) {
     errors.push(`${label}: Sleeper has no league with this ID any more. Remove it in settings.`);
@@ -180,7 +223,7 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
     await Promise.all(fetched.map(async (f, i) => {
       const m = models[i];
       const weeks = weeksToSync(f.league.season ?? f.tracked.season, state, f.league.settings);
-      const label = `${f.tracked.name}${f.tracked.season ? ` (${f.tracked.season})` : ""}`;
+      const label = seasonLabel(f.tracked);
       games.set(m.id, await fetchGameData(ctx.client, m, weeks, (w) => index.get("matchup", `${m.id}:${w}`) !== undefined, label, result.errors));
     }));
   } else if (models.length > 0) {

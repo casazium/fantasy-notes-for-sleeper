@@ -280,9 +280,11 @@ describe("matchup and transaction notes", () => {
   it("writes every week of a season that is over, up to the last week", async () => {
     const { vault, sync } = setup();
     const after: NflState = { ...fixture<NflState>("recorded/state.json"), season: "2027", league_season: "2027", season_type: "pre", week: 0 };
-    serve(routes({ "/state/nfl": ok(after) }));
+    // Not renewed yet: the 2026 league stays tracked and is synced as a finished season.
+    serve(routes({ "/state/nfl": ok(after), [`/user/${U}/leagues/nfl/2027`]: ok([]), [`/user/${U}/leagues/nfl/2026`]: ok([{ league_id: B }]) }));
     const r = await sync([built]);
     assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.renewals, []);
     // playoff_week_start 15 with 4 playoff teams: weeks 15 and 16.
     assert.equal(notesOf(vault, "matchup").length, 16);
     assert.equal(vault.frontmatter(`${M}/W16.md`)?.sleeper_week, 16);
@@ -335,5 +337,70 @@ describe("matchup and transaction notes", () => {
     assert.ok(r.info.includes("Matchup and transaction notes were not updated, because the season and week didn't arrive."));
     assert.equal(notesOf(vault, "matchup").length + notesOf(vault, "transactions").length, 0);
     assert.equal(notesOf(vault, "team").length, 4);
+  });
+});
+
+describe("season rollover", () => {
+  const N = "1300000000000000001";
+  const next2027: NflState = { ...fixture<NflState>("recorded/state.json"), season: "2026", league_season: "2027", season_type: "off", week: 0 };
+  const renewed = { ...fixture<Record<string, unknown>>("built/league.json"), league_id: N, season: "2027", previous_league_id: B };
+  const nextRoutes = (over: Record<string, FakeResponse> = {}) => routes({
+    "/state/nfl": ok(next2027),
+    [`/user/${U}/leagues/nfl/2027`]: ok([{ league_id: L, season: "2027" }, { league_id: N, name: "Built Test League", season: "2027", previous_league_id: B }]),
+    [`/user/${U}/leagues/nfl/2026`]: ok([{ league_id: B }]),
+    [`/league/${N}`]: ok(renewed),
+    [`/league/${N}/users`]: ok(fixture("built/users.json")),
+    [`/league/${N}/rosters`]: ok(fixture("built/rosters.json")),
+    [`/league/${N}/transactions/1`]: ok([]),
+    ...over,
+  });
+
+  it("follows a renewed league into the new season, and leaves the old season's notes alone", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    const old = new Map([...vault.files.keys()].filter((p) => p.startsWith("Sleeper/2026/")).map((p) => [p, vault.text(p)]));
+    serve(nextRoutes());
+    vault.writes = [];
+    const r = await sync([built]);
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(r.renewals, [{ from: built, to: { id: N, name: "Built Test League", season: "2027" } }]);
+    assert.ok(r.info.includes("Built Test League (2026) was renewed for 2027: now syncing Built Test League (2027). The old season's notes stay as they are."));
+    assert.ok(__requests.every((u) => !u.includes(`/league/${B}`)), "the old league isn't fetched any more");
+    assert.ok(vault.files.has("Sleeper/2027/Built Test League/Built Test League.md"));
+    assert.equal(notesOf(vault, "team").filter((p) => p.startsWith("Sleeper/2027/")).length, 4);
+    assert.ok(vault.writes.every((w) => !w.includes("Sleeper/2026/")), vault.writes.join("\n"));
+    for (const [p, text] of old) assert.equal(vault.text(p), text, p);
+    // Players now list the new season's team, not the old one.
+    assert.match(vault.text("Sleeper/Players/Patrick Mahomes.md"), /Rostered by \[\[Sleeper\/2027\/Built Test League\/Teams\/Gridiron Gang 1\|Gridiron Gang 1\]\] in \[\[Sleeper\/2027\/Built Test League\/Built Test League\|Built Test League\]\]\./);
+  });
+
+  it("keeps an unrenewed league tracked, its players still rostered, without a notice", async () => {
+    const { vault, sync } = setup();
+    serve(nextRoutes({ [`/user/${U}/leagues/nfl/2027`]: ok([]) }));
+    const r = await sync([built]);
+    assert.deepEqual([r.errors, r.renewals], [[], []]);
+    assert.deepEqual(r.info, ["Created Sleeper/Sleeper.base with the Standings, Players and Injuries views."]);
+    assert.match(vault.text("Sleeper/Players/Patrick Mahomes.md"), /Rostered by \[\[Gridiron Gang 1/);
+  });
+
+  it("names a league added by ID whose next season can't be found", async () => {
+    const { sync } = setup();
+    serve(nextRoutes({ [`/user/${U}/leagues/nfl/2027`]: ok([]), [`/user/${U}/leagues/nfl/2026`]: ok([]) }));
+    const r = await sync([built, recorded]);
+    assert.deepEqual(r.errors, []);
+    assert.ok(r.info.includes("Built Test League (2026) isn't in your Sleeper leagues, so its 2027 season can't be found automatically. Once it's renewed, add the new league by ID or link in settings."), r.info.join("\n"));
+    assert.equal(r.leagues.length, 2);
+  });
+
+  it("reports a failed lookup and goes on syncing the leagues it has", async () => {
+    const { sync } = setup();
+    serve(nextRoutes({ [`/user/${U}/leagues/nfl/2027`]: { status: 500, json: null } }));
+    const first = await sync([built]);
+    assert.deepEqual(first.errors, ["New season: couldn't look for 2027 leagues: Sleeper answered with an error (500). Try again later."]);
+    assert.equal(first.leagues[0].tracked.id, B);
+    serve(nextRoutes({ [`/user/${U}/leagues/nfl/2027`]: ok([]), [`/user/${U}/leagues/nfl/2026`]: { status: 500, json: null } }));
+    const second = await sync([built]);
+    assert.deepEqual(second.errors, ["New season: couldn't read your 2026 leagues: Sleeper answered with an error (500). Try again later."]);
   });
 });

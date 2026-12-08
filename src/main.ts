@@ -5,6 +5,7 @@ import { defaultSettings, formatSyncTime, readSettings, type Settings } from "./
 import { errorText } from "./sleeper/account";
 import { SleeperClient } from "./sleeper/client";
 import { PlayerCache } from "./sleeper/playerCache";
+import { applyRenewals } from "./sync/rollover";
 import { recreateBase } from "./sync/base";
 import { runSync, SyncLock, syncNotice } from "./sync/syncEngine";
 
@@ -86,6 +87,8 @@ export default class FantasyNotesPlugin extends Plugin {
       try {
         const s = this.settings;
         const result = await runSync({ client: this.sleeper(), app: this.app, players: this.playerCache(), folder: s.folder, userId: s.userId, leagues: s.leagues });
+        // Renewed leagues replace their old season in the settings (any edits made meanwhile are kept).
+        if (result.renewals.length > 0) this.settings.leagues = applyRenewals(this.settings.leagues, result.renewals);
         this.settings.lastSync = Date.now();
         await this.saveSettings();
         progress.hide();

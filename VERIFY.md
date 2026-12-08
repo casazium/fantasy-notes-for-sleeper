@@ -39,3 +39,14 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sy
 - [ ] A league that hasn't started gets a `Transactions.md` saying there are none yet, and no matchup notes, without errors.
 - [ ] A league whose season is over gets every week up to its last week.
 - [ ] In a vault synced in two time zones, transaction dates are the same.
+
+## Milestone 7: lifecycle and polish
+- [ ] Clean install on desktop: install from a release build into an empty vault, Check the username, pick a league, Sync now; the notes, the base and the notice appear as the README describes.
+- [ ] The same on Android and on iPhone: settings, picker, Sync now (the first sync downloads the player list), the last sync time in settings, the notes and the base.
+- [ ] Untracking a league keeps its notes; on the next sync its teams leave players' `rostered_by`.
+- [ ] Changing the username clears the leagues and opens the picker; changing the folder puts new notes there and keeps updating the old ones.
+- [ ] After `league_season` moves on (February), a renewed league is synced into the new season folder and the notice says so; settings show the new season's league; last season's notes are unchanged.
+- [ ] A league added by ID that you aren't in is named in the notice after `league_season` moves on.
+- [ ] The README's Dataview examples work in a vault with Dataview.
+
+Screenshots for the README (`docs/`) and the listing were taken on 2026-12-08 in Obsidian 1.15.1 (macOS) from the made-up league that `tests/demo-vault.ts` writes, put in place of `test-vault/Sleeper/` for the shots. Not yet done: everything above; mobile and rollover need a phone and a renewed league.
