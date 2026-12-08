@@ -1,4 +1,4 @@
-# Fantasy Notes for Sleeper: Plugin Proposal (v4.2)
+# Fantasy Notes for Sleeper: Plugin Proposal (v4.3)
 
 Dec 7, 2026 · @Bob · Casazium
 
@@ -14,6 +14,7 @@ It is the third Casazium plugin, after Forecast Journal and Tasklines, and follo
 
 ### Revision history
 
+- **v4.3** (note writer in milestone 4): new file and folder names also drop `#`, `^`, `[` and `]`, because a file named with them can't be linked to; a new note's skeleton holds only `sleeper_type` and `sleeper_id`, and the writer adds the other owned properties straight after; when every name for a new note is taken, the last one is numbered.
 - **v4.2** (live responses in milestone 2): roster `fpts_against` and `fpts_against_decimal` and the manager's `metadata.team_name` marked optional, because real responses leave them out (before any scored game, and when no team name is set); `league_season` described correctly, with `league_create_season` noted; the player file is about 15 MB, not 5 MB; the test league already has its week 1 schedule.
 - **v4.1:** the league picker also offers the following season and an "Add league by ID or link" field, because a test showed Sleeper does not list a league under its creator's leagues until its draft is done; league `status` is not used for the season; the live test league is described.
 - **v4** (second independent review): milestones reordered so each checkpoint only needs what is already built; "current season" defined per league; notes created only when their data arrived; one file-name collision rule for every note type; generic property names prefixed with `sleeper_`; IDs always quoted strings; dates in US Eastern time; duplicate notes handled; week range from the league's playoff settings; base views specified; username checked with a button; `minAppVersion` chosen explicitly.
@@ -179,7 +180,7 @@ tests/
 6. **Render and write.** Render each note and write it through the note writer.
 7. **Report.** One notice with counts, duplicates and any errors, and the last sync time saved.
 
-A newly created note's skeleton is: the owned properties for its type, a blank line, `<!-- sleeper:generated -->`, `<!-- sleeper:end -->`, a blank line, `## My notes`, and a blank line. Step 6 then fills the region.
+A newly created note's skeleton is: its `sleeper_type` and `sleeper_id` properties (the writer adds the other owned properties when step 6 writes the note), a blank line, `<!-- sleeper:generated -->`, `<!-- sleeper:end -->`, a blank line, `## My notes`, and a blank line. Step 6 then fills the region.
 
 ### Design rules
 
@@ -191,7 +192,7 @@ A newly created note's skeleton is: the owned properties for its type, a blank l
 - **Duplicates.** If two files have the same (`sleeper_type`, `sleeper_id`), for example after Obsidian Sync from two devices or a copied note, the one with the oldest creation time is used. The others are never written to, and the sync notice lists them.
 - **Links.** Links point at the file the index found, wherever the user moved it. In properties they are written as `"[[<linktext>|<display name>]]"`, with the linktext from `MetadataCache.fileToLinktext` (the shortest unique link). In the body they are made with `FileManager.generateMarkdownLink`, so they follow the user's link settings and may be wikilinks or markdown links. Display names come from user-entered team and league names, so the characters `|`, `[`, `]`, `#` and `^` are removed from them.
 - **No renames.** The plugin never renames or moves a note after creating it. When a manager renames their team, the note keeps its file name and its `team_name` property and generated text change.
-- **New file names.** Names are sanitised for the file system (characters `\ / : * ? " < > |` removed, leading and trailing dots and spaces trimmed). If the result is empty, the name is `<sleeper_type> <sleeper_id>` with `:` replaced by `-`. If the default path already holds a different note, a player is created as `<name> (<position>).md` and then `<name> (<player_id>).md`; any other note as `<name> (<sleeper_id>).md` with `:` replaced by `-`. The same rule applies to folders: a league folder that clashes with another league of the same name in that season becomes `<league> (<league_id>)`. Existing files are never renamed.
+- **New file names.** Names are sanitised for the file system and for links (characters `\ / : * ? " < > |`, and `# ^ [ ]`, which break a link to the file, removed, runs of spaces squeezed, leading and trailing dots and spaces trimmed). If the result is empty, the name is `<sleeper_type> <sleeper_id>` with `:` replaced by `-`. If the default path already holds a different note, a player is created as `<name> (<position>).md` and then `<name> (<player_id>).md`; any other note as `<name> (<sleeper_id>).md` with `:` replaced by `-`. If that is taken too, it is numbered: `<name> (<sleeper_id>) 2.md`, and so on. Paths are compared ignoring case. The same rule applies to folders: a league folder that clashes with another league of the same name in that season becomes `<league> (<league_id>)`. Existing files are never renamed.
 - **Player notes are never deleted.** When a player leaves every tracked roster, `rostered_by` and `sleeper_leagues` become empty lists and the generated text says the player is not rostered in a tracked league.
 - **Partial failure.** One failed request never aborts a sync; errors are collected into the one notice. A note is created or changed only when all its data arrived. If any tracked league's rosters or users fail, no player note is created or changed in that sync, so no player is wrongly shown as dropped.
 - **`Sleeper.base`.** Created on the first sync if missing and never touched after. "Recreate base" renames the existing file to `Sleeper (old).base` (or `(old 2)`, and so on) and writes a fresh one; Forecast Journal's `recreateBase` does the same and can be adapted.

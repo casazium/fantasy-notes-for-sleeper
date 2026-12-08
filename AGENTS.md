@@ -50,11 +50,14 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sleeper/playerCache.ts` *planned, milestone 5* | Trimmed player database with the 24-hour limit |
 | `src/sync/syncEngine.ts` | One sync run, its notice and the lock. Milestone 3 fetches the leagues and writes no notes |
 | `src/sync/` *planned, milestones 5 to 7* | `rollover.ts` (pure), `render/` (one pure renderer per note type), `base.ts` |
-| `src/vault/` *planned, milestone 4* | `index.ts`, `noteWriter.ts`, `sections.ts`, `paths.ts`, `links.ts` |
+| `src/vault/index.ts` | (`sleeper_type`, `sleeper_id`) to file from every note's frontmatter, duplicates (oldest wins), taken paths, `waitForMetadata` |
+| `src/vault/noteWriter.ts` | `resolveNote` (find or create with the skeleton) and `writeNote` (body, then owned properties, each only if changed) |
+| `src/vault/sections.ts`, `paths.ts`, `links.ts` | The generated region and skeleton; file and folder names; property and body links (pure apart from the two Obsidian link calls) |
 | `tests/unit/` | Unit tests (`*.test.ts`) |
 | `tests/live.test.ts` | Opt-in checks against the real Sleeper API |
 | `tests/fixtures/` | `recorded/` real responses (anonymised) and `built/` hand-made ones for game data; see its README |
 | `tests/helpers.ts` | Fixture loader and a fake Sleeper server for the shim's `requestUrl` |
+| `tests/fake-vault.ts` | A fake vault, metadata cache and file manager over note text, with a small YAML subset, counting every write |
 | `test-vault/` | Vault for the manual checks in VERIFY.md |
 
 ## Findings about the Sleeper API
