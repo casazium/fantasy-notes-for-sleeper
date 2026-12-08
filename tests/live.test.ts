@@ -14,7 +14,9 @@ import { SleeperClient } from "../src/sleeper/client";
 import { myRoster, pairings, rosterSlots, scoringType, standings, teamName } from "../src/sleeper/derive";
 import { lastWeek, leagueStatus, pickerSeasons, weeksToSync } from "../src/sleeper/seasons";
 import { checkUsername, loadPickerSeasons, lookupLeague } from "../src/sleeper/account";
-import { runSync } from "../src/sync/syncEngine";
+import { fetchLeagues, runSync } from "../src/sync/syncEngine";
+import { PlayerCache } from "../src/sleeper/playerCache";
+import { FakeVault } from "./fake-vault";
 
 const username = process.env.SLEEPER_TEST_USERNAME;
 const leagueId = process.env.SLEEPER_TEST_LEAGUE_ID;
@@ -141,8 +143,32 @@ describe("settings, league picker and sync shell against the live API", { skip }
   });
 
   it("a sync of the test league fetches it without errors and writes nothing", async () => {
-    const r = await runSync(c, [{ id: leagueId as string, name: "test league", season: "" }]);
+    const r = await fetchLeagues(c, [{ id: leagueId as string, name: "test league", season: "" }]);
     assert.deepEqual(r.errors, []);
-    assert.deepEqual([r.created, r.updated, r.unchanged, r.leagues.length], [0, 0, 0, 1]);
+    assert.equal(r.leagues.length, 1);
+  });
+});
+
+describe("a whole sync of the test league into a fake vault", { skip }, () => {
+  __setRequestHandler(null);
+
+  it("writes the league, every team and every rostered player, and nothing the second time", async () => {
+    const c = new SleeperClient();
+    const user = await checkUsername(c, username as string);
+    assert.ok("user" in user);
+    const vault = new FakeVault();
+    const players = new PlayerCache({ read: async () => null, write: async () => {} });
+    const ctx = { client: c, app: vault.app(), players, folder: "Sleeper", userId: user.user.userId, leagues: [{ id: leagueId as string, name: "", season: "" }], waitMs: 0 };
+    const first = await runSync(ctx);
+    assert.deepEqual(first.errors, []);
+    const types = [...vault.files.keys()].filter((p) => p.endsWith(".md")).map((p) => vault.frontmatter(p)?.sleeper_type);
+    const count = (t: string) => types.filter((x) => x === t).length;
+    console.log("   notes:", { league: count("league"), team: count("team"), player: count("player") }, "created:", first.created);
+    assert.equal(count("league"), 1);
+    assert.ok(count("team") > 0 && count("player") > 0);
+    vault.writes = [];
+    const second = await runSync(ctx);
+    assert.deepEqual(vault.writes, []);
+    assert.equal(second.unchanged, first.created);
   });
 });
