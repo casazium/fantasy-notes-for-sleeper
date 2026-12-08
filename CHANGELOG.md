@@ -2,7 +2,7 @@
 
 The release workflow uses the section headed with the release's version (for example `## 0.1.0`) as its notes.
 
-## Unreleased (0.2.0)
+## 0.2.0
 
 - **Draft notes:** one note per draft in your tracked leagues once it has started, with every pick by round: pick, team, player, position, keepers, and the price in an auction. A draft in progress gains its new picks at each sync.
 - **Player notes** say where tracked leagues drafted the player, linking the draft note.
