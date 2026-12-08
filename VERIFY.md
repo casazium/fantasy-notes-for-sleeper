@@ -31,3 +31,11 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS): the first-run notice, an unknown 
 - [ ] **Recreate base** keeps the old base as `Sleeper (old).base` and opens a fresh one.
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sync created 1 league, 10 team and 230 player notes and the base (about 20 seconds); the standings link every team; all three base views show the notes (Injuries: 66 players, matching the notes with an injury status); a second sync reported 241 unchanged and changed no file. `players.json` is 885 KB, `data.json` 236 bytes. Obsidian's frontmatter writer drops the quotes around team IDs such as `…:1`; YAML still reads them as text. Not yet done: two leagues sharing a player (no second real league; covered by unit tests), **Recreate base** in Obsidian, mobile.
+
+## Milestone 6: matchups and transactions
+- [ ] **Sync now** with a league in season creates `<league>/Matchups/W01.md` to the current week, each with a table of pairings that links both teams and shows their points, and "No game" for byes; and `<league>/Transactions.md` listing completed transactions newest first, with dates, teams, players, picks and FAAB.
+- [ ] A second **Sync now** fetches only the current and previous weeks' matchups (Network tab) and changes no file.
+- [ ] A deleted week's note is created again by the next sync; text under **My notes** in a matchup note is kept.
+- [ ] A league that hasn't started gets a `Transactions.md` saying there are none yet, and no matchup notes, without errors.
+- [ ] A league whose season is over gets every week up to its last week.
+- [ ] In a vault synced in two time zones, transaction dates are the same.

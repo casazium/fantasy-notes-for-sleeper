@@ -5,13 +5,13 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { FakeResponse } from "obsidian";
+import { __requests, type FakeResponse } from "obsidian";
 import { fixture, serve } from "../helpers";
 import { FakeVault } from "../fake-vault";
 import { SleeperClient } from "../../src/sleeper/client";
 import { PlayerCache } from "../../src/sleeper/playerCache";
 import { runSync } from "../../src/sync/syncEngine";
-import type { Roster } from "../../src/sleeper/types";
+import type { NflState, Roster } from "../../src/sleeper/types";
 import { GEN_END, GEN_START } from "../../src/vault/sections";
 
 const L = "1100000000000000001";
@@ -20,6 +20,17 @@ const U = "1100000000000000101";
 const recorded = { id: L, name: "Test Dynasty League", season: "2027" };
 const built = { id: B, name: "Built Test League", season: "2026" };
 const ok = (json: unknown): FakeResponse => ({ status: 200, json });
+
+/** The built league plays weeks 1 to 13 (week 13 from its fixture, the others a plain schedule); only week 3 has transactions. */
+function gameRoutes(): Record<string, FakeResponse> {
+  const r: Record<string, FakeResponse> = { [`/league/${L}/transactions/1`]: ok([]) };
+  for (let w = 1; w <= 18; w++) {
+    r[`/league/${B}/matchups/${w}`] = ok(w === 13 ? fixture("built/matchups-13.json") : weekly(w));
+    r[`/league/${B}/transactions/${w}`] = ok(w === 3 ? fixture("built/transactions-3.json") : []);
+  }
+  return r;
+}
+const weekly = (w: number) => [1, 2, 3, 4].map((roster_id) => ({ roster_id, matchup_id: roster_id <= 2 ? 1 : 2, points: 100 + w + roster_id / 10 }));
 
 function routes(over: Record<string, FakeResponse> = {}): Record<string, FakeResponse> {
   return {
@@ -31,6 +42,7 @@ function routes(over: Record<string, FakeResponse> = {}): Record<string, FakeRes
     [`/league/${B}/users`]: ok(fixture("built/users.json")),
     [`/league/${B}/rosters`]: ok(fixture("built/rosters.json")),
     "/players/nfl": ok(fixture("recorded/players.json")),
+    ...gameRoutes(),
     ...over,
   };
 }
@@ -49,7 +61,7 @@ const rostered = (rosters: Roster[]) => new Set(rosters.flatMap((r) => [...(r.pl
 const allPlayers = rostered([...fixture<Roster[]>("recorded/rosters.json"), ...fixture<Roster[]>("built/rosters.json")]);
 
 describe("a full sync", () => {
-  it("writes league, team and player notes and the base", async () => {
+  it("writes league, team, player, matchup and transaction notes and the base", async () => {
     const { vault, sync } = setup();
     serve(routes());
     const r = await sync();
@@ -57,7 +69,11 @@ describe("a full sync", () => {
     assert.equal(notesOf(vault, "league").length, 2);
     assert.equal(notesOf(vault, "team").length, 14);
     assert.equal(notesOf(vault, "player").length, allPlayers.size);
-    assert.equal(r.created, 2 + 14 + allPlayers.size);
+    // The built league is in week 13 of 2026; the recorded 2027 league hasn't started, so it has no weeks.
+    assert.deepEqual(notesOf(vault, "matchup").map((p) => p.slice(p.lastIndexOf("/") + 1)), Array.from({ length: 13 }, (_, i) => `W${String(i + 1).padStart(2, "0")}.md`));
+    assert.ok(notesOf(vault, "matchup").every((p) => p.startsWith("Sleeper/2026/Built Test League/Matchups/")));
+    assert.deepEqual(notesOf(vault, "transactions").sort(), ["Sleeper/2026/Built Test League/Transactions.md", "Sleeper/2027/Test Dynasty League/Transactions.md"]);
+    assert.equal(r.created, 2 + 14 + allPlayers.size + 13 + 2);
     assert.deepEqual([r.updated, r.unchanged], [0, 0]);
     assert.deepEqual(r.info, ["Created Sleeper/Sleeper.base with the Standings, Players and Injuries views."]);
     assert.ok(vault.files.has("Sleeper/Sleeper.base"));
@@ -103,7 +119,8 @@ describe("a full sync", () => {
     vault.writes = [];
     const second = await sync();
     assert.deepEqual(vault.writes, []);
-    assert.deepEqual([second.created, second.updated, second.unchanged], [0, 0, first.created]);
+    // Matchups before the previous week (11 of them) are not fetched again, so they aren't counted.
+    assert.deepEqual([second.created, second.updated, second.unchanged], [0, 0, first.created - 11]);
     assert.deepEqual(second.info, []);
   });
 
@@ -156,9 +173,11 @@ describe("a full sync", () => {
     serve(routes({ "/players/nfl": { status: 503, json: null } }));
     const r = await sync();
     assert.match(r.errors[0], /^Player database: /);
-    assert.deepEqual(r.info.slice(0, 1), ["Team and player notes were not updated, because the player database didn't arrive."]);
+    assert.deepEqual(r.info.slice(0, 1), ["Team, player and transaction notes were not updated, because the player database didn't arrive."]);
     assert.equal(notesOf(vault, "league").length, 2);
     assert.equal(notesOf(vault, "team").length, 0);
+    assert.equal(notesOf(vault, "transactions").length, 0);
+    assert.equal(notesOf(vault, "matchup").length, 13, "matchup notes don't need the player database");
     assert.equal(notesOf(vault, "player").length, 0);
   });
 
@@ -219,5 +238,102 @@ describe("a full sync", () => {
     const r = await runSync({ client: new SleeperClient({ retries: 0, sleep: async () => {} }), app: broken as typeof app, players, folder: "Sleeper", userId: U, leagues: [built], waitMs: 0 });
     assert.ok(r.errors.some((e) => /^Couldn't write Sleeper\/2026\/Built Test League\/.*: locked$/.test(e)));
     assert.ok(r.unchanged > 0, "the notes that didn't need writing are still counted");
+  });
+});
+
+describe("matchup and transaction notes", () => {
+  const M = "Sleeper/2026/Built Test League/Matchups";
+  const TX = "Sleeper/2026/Built Test League/Transactions.md";
+  const asked = (kind: string) => __requests.filter((u) => u.includes(`/league/${B}/${kind}/`)).map((u) => Number(u.slice(u.lastIndexOf("/") + 1))).sort((a, b) => a - b);
+
+  it("a re-sync fetches only the current and previous weeks, and picks up a stat correction", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    const week5 = vault.text(`${M}/W05.md`);
+    const corrected = fixture<{ roster_id: number; points: number }[]>("built/matchups-13.json").map((m) => (m.roster_id === 1 ? { ...m, points: 125.5 } : m));
+    serve(routes({ [`/league/${B}/matchups/13`]: ok(corrected), [`/league/${B}/matchups/5`]: ok([]) }));
+    vault.writes = [];
+    const r = await sync([built]);
+    assert.deepEqual(asked("matchups"), [12, 13]);
+    assert.deepEqual(asked("transactions"), Array.from({ length: 13 }, (_, i) => i + 1), "the transactions note is rebuilt from every week");
+    assert.deepEqual([...new Set(vault.writes.map((w) => w.slice(w.indexOf(" ") + 1)))], [`${M}/W13.md`]);
+    assert.match(vault.text(`${M}/W13.md`), /\| 125\.50 \|/);
+    assert.equal(vault.text(`${M}/W05.md`), week5, "older weeks are written once");
+    assert.equal(r.updated, 1);
+  });
+
+  it("recreates a deleted week's note, and keeps the user's text in the others", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    vault.files.delete(`${M}/W04.md`);
+    vault.edit(`${M}/W12.md`, (t) => t.replace("## My notes\n\n", "## My notes\n\nClose one.\n"));
+    serve(routes());
+    const r = await sync([built]);
+    assert.deepEqual(asked("matchups"), [4, 12, 13]);
+    assert.equal(r.created, 1);
+    assert.ok(vault.files.has(`${M}/W04.md`));
+    assert.match(vault.text(`${M}/W12.md`), /Close one\./);
+  });
+
+  it("writes every week of a season that is over, up to the last week", async () => {
+    const { vault, sync } = setup();
+    const after: NflState = { ...fixture<NflState>("recorded/state.json"), season: "2027", league_season: "2027", season_type: "pre", week: 0 };
+    serve(routes({ "/state/nfl": ok(after) }));
+    const r = await sync([built]);
+    assert.deepEqual(r.errors, []);
+    // playoff_week_start 15 with 4 playoff teams: weeks 15 and 16.
+    assert.equal(notesOf(vault, "matchup").length, 16);
+    assert.equal(vault.frontmatter(`${M}/W16.md`)?.sleeper_week, 16);
+    assert.deepEqual(asked("transactions"), Array.from({ length: 16 }, (_, i) => i + 1));
+  });
+
+  it("a league that hasn't started gets a transactions note from round 1 and no matchup notes", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([recorded]);
+    assert.deepEqual(__requests.filter((u) => /\/(matchups|transactions)\//.test(u)).map((u) => u.slice(u.indexOf("/league/"))), [`/league/${L}/transactions/1`]);
+    assert.equal(notesOf(vault, "matchup").length, 0);
+    assert.match(vault.text("Sleeper/2027/Test Dynasty League/Transactions.md"), /No completed transactions yet\./);
+  });
+
+  it("links the players and teams that have notes, and writes the others as plain text", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    const tx = vault.text(TX);
+    assert.equal(vault.frontmatter(TX)?.sleeper_count, 4);
+    assert.equal(vault.frontmatter(TX)?.sleeper_league, "[[Built Test League|Built Test League]]");
+    assert.match(tx, /- \*\*2026-12-06 · Commissioner move:\*\* \[\[Team 3\|Team 3\]\] drops Player 1111\./);
+    assert.match(tx, /Trade:\*\* \[\[Gridiron Gang 1\|Gridiron Gang 1\]\] gets \[\[Christian McCaffrey\|Christian McCaffrey\]\];/);
+    assert.match(vault.text(`${M}/W13.md`), /\| \[\[Gridiron Gang 1\\\|Gridiron Gang 1\]\] \| 120\.42 \| \[\[Team 3\\\|Team 3\]\] \| 101\.00 \|/);
+    assert.match(vault.text(`${M}/W13.md`), /No game: \[\[delta_mgr\|delta_mgr\]\]/);
+  });
+
+  it("a failed week loses only that week's note; a failed round leaves the transactions note as it was", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    const before = vault.text(TX);
+    const fewer = fixture<unknown[]>("built/transactions-3.json").slice(1);
+    serve(routes({ [`/league/${B}/matchups/13`]: { status: 500, json: null }, [`/league/${B}/transactions/3`]: ok(fewer), [`/league/${B}/transactions/7`]: { status: 500, json: null } }));
+    vault.writes = [];
+    const r = await sync([built]);
+    assert.deepEqual(r.errors, [
+      "Built Test League (2026): week 13 matchups: Sleeper answered with an error (500). Try again later.",
+      "Built Test League (2026): week 7 transactions: Sleeper answered with an error (500). Try again later.",
+    ]);
+    assert.equal(vault.text(TX), before);
+    assert.deepEqual(vault.writes, []);
+  });
+
+  it("without the season and week, writes no matchup or transaction notes and says why", async () => {
+    const { vault, sync } = setup();
+    serve(routes({ "/state/nfl": { status: 500, json: null } }));
+    const r = await sync([built]);
+    assert.ok(r.info.includes("Matchup and transaction notes were not updated, because the season and week didn't arrive."));
+    assert.equal(notesOf(vault, "matchup").length + notesOf(vault, "transactions").length, 0);
+    assert.equal(notesOf(vault, "team").length, 4);
   });
 });

@@ -103,6 +103,34 @@ describe("live Sleeper API", { timeout: 180_000, skip }, () => {
       "my team:", (() => { const r = myRoster(rosters, user?.user_id); return r ? teamName(r, users) : "(none)"; })());
   });
 
+  it("milestone 6: the last week, state.week, and which rounds and types transactions use", async () => {
+    // Records what PROPOSAL.md asks milestone 6 to confirm. The output names no league or user.
+    const state = await c.getState();
+    console.log("   state: season", state?.season, "league_season", state?.league_season, "season_type", state?.season_type, "week", state?.week);
+    const user = await c.getUser(username as string);
+    const current = await c.getUserLeagues(user?.user_id as string, Number(state?.league_season));
+    const ids = [...new Set([leagueId as string, ...current.map((l) => l.league_id as string)])];
+    const types = new Map<string, number>();
+    for (const [n, id] of ids.entries()) {
+      const league = await c.getLeague(id);
+      if (!league) continue;
+      const last = lastWeek(league.settings);
+      const weeks = [last, last + 1, 18, 19].filter((w, i, a) => a.indexOf(w) === i);
+      const games = await Promise.all(weeks.map((w) => c.getMatchups(id, w)));
+      const rounds = Array.from({ length: Math.min(last, 18) + 2 }, (_, i) => i);
+      const txs = await Promise.all(rounds.map((r) => c.getTransactions(id, r)));
+      const byRound = rounds.map((r, i) => `${r}:${txs[i].length}`).filter((x) => !x.endsWith(":0"));
+      for (const t of txs.flat()) {
+        types.set(t.type ?? "(none)", (types.get(t.type ?? "(none)") ?? 0) + 1);
+        hasFields("transaction", t, ["type", "status", "created", "roster_ids"]);
+        if (t.type === "waiver" && t.status === "complete") hasFields("waiver claim", t, ["settings.waiver_bid"]);
+      }
+      console.log(`   league ${n + 1}: season ${league.season}, status ${leagueStatus(league.season, state ?? {})}, last week ${last},`,
+        "matchups in weeks", weeks.map((w, i) => `${w}:${games[i].length}`).join(" "), "· transactions by round", byRound.join(" ") || "(none)");
+    }
+    console.log("   transaction types seen:", Object.fromEntries(types));
+  });
+
   it("the player database has the fields for every rostered player", async () => {
     const rosters = await c.getRosters(leagueId as string);
     const players = await c.getPlayers();
@@ -163,12 +191,14 @@ describe("a whole sync of the test league into a fake vault", { skip }, () => {
     assert.deepEqual(first.errors, []);
     const types = [...vault.files.keys()].filter((p) => p.endsWith(".md")).map((p) => vault.frontmatter(p)?.sleeper_type);
     const count = (t: string) => types.filter((x) => x === t).length;
-    console.log("   notes:", { league: count("league"), team: count("team"), player: count("player") }, "created:", first.created);
+    console.log("   notes:", { league: count("league"), team: count("team"), player: count("player"), matchup: count("matchup"), transactions: count("transactions") }, "created:", first.created);
     assert.equal(count("league"), 1);
     assert.ok(count("team") > 0 && count("player") > 0);
+    assert.equal(count("transactions"), 1);
     vault.writes = [];
     const second = await runSync(ctx);
     assert.deepEqual(vault.writes, []);
-    assert.equal(second.unchanged, first.created);
+    // Matchup weeks before the previous one aren't fetched again, so they aren't counted.
+    assert.equal(second.unchanged, first.created - Math.max(0, count("matchup") - 2));
   });
 });
