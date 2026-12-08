@@ -10,10 +10,12 @@ export const BASE_NAME = "Sleeper.base";
 
 export const BASE_FILE = `# Fantasy Notes for Sleeper: the generated notes, found by sleeper_type wherever they are.
 # Edit freely: syncs never change this file. "Recreate base" writes a fresh one and keeps this as a copy.
+formulas:
+  team: link(file.path, team_name)
 properties:
   file.name:
     displayName: Name
-  note.team_name:
+  formula.team:
     displayName: Team
   note.manager:
     displayName: Manager
@@ -49,7 +51,7 @@ views:
       property: sleeper_league
       direction: ASC
     order:
-      - team_name
+      - formula.team
       - manager
       - wins
       - losses

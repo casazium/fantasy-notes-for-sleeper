@@ -2,6 +2,12 @@
 
 The release workflow uses the section headed with the release's version (for example `## 0.1.0`) as its notes.
 
+## 0.1.1
+
+- The base's Standings view links each team to its note. A sync never changes an existing base, so run **Recreate base** to get the new view (your old base is kept as `Sleeper (old).base`).
+- Transactions: a draft pick of a team whose name ends in s reads "Heroes' pick", not "Heroes's pick".
+- Settings: with your username checked and no leagues, the hint asks you to choose leagues instead of checking the username again.
+
 ## 0.1.0
 
 First release.

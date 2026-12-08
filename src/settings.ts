@@ -7,7 +7,10 @@ const INTRO = "Reads your leagues from Sleeper's public API (api.sleeper.app). N
 const USERNAME_NAME = "Sleeper username";
 const FOLDER_NAME = "Notes folder";
 const FOLDER_DESC = "Where new notes go. Notes already made are found wherever they are and are not moved.";
-const LEAGUES_EMPTY = "No leagues yet. Check your username, then choose leagues.";
+/** The empty leagues list's hint: check the username first, or, once it's checked, choose leagues. */
+function leaguesEmpty(userId: string): string {
+  return userId ? "No leagues yet. Choose the leagues to sync." : "No leagues yet. Check your username, then choose leagues.";
+}
 
 /**
  * The settings tab: the username with its Check button, the tracked leagues, the notes folder and the
@@ -44,7 +47,7 @@ export class FantasyNotesSettingTab extends PluginSettingTab {
       {
         type: "list",
         heading: "Leagues",
-        emptyState: LEAGUES_EMPTY,
+        emptyState: leaguesEmpty(s.userId),
         items: s.leagues.map((l) => ({ id: l.id, name: l.name, desc: leagueDesc(l.season, l.id) })),
         onDelete: (i) => void this.removeLeague(i),
         addItem: { name: "Choose leagues", action: () => this.plugin.openPicker() },
@@ -73,7 +76,7 @@ export class FantasyNotesSettingTab extends PluginSettingTab {
     this.drawUsername(new Setting(containerEl).setName(USERNAME_NAME));
 
     new Setting(containerEl).setName("Leagues").setHeading();
-    if (s.leagues.length === 0) containerEl.createEl("p", { cls: "setting-item-description", text: LEAGUES_EMPTY });
+    if (s.leagues.length === 0) containerEl.createEl("p", { cls: "setting-item-description", text: leaguesEmpty(s.userId) });
     s.leagues.forEach((l, i) => {
       new Setting(containerEl).setName(l.name).setDesc(leagueDesc(l.season, l.id))
         .addExtraButton((b) => b.setIcon("trash").setTooltip("Stop tracking").onClick(() => void this.removeLeague(i)));

@@ -67,7 +67,7 @@ You can rename and move the notes: the plugin finds them by `sleeper_type` and `
 
 `Sleeper.base` is created in the notes folder on the first sync, with three views:
 
-- **Standings**: every team, grouped by league, in rank order.
+- **Standings**: every team, grouped by league, in rank order, each linking its team note.
 - **Players**: rostered players, grouped by position.
 - **Injuries**: rostered players with an injury status, grouped by status.
 

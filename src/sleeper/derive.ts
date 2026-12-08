@@ -187,8 +187,16 @@ export function budgetTransfers(tx: Transaction): { sender: number; receiver: nu
     .map((b) => ({ sender: b.sender as number, receiver: b.receiver as number, amount: b.amount as number }));
 }
 
-/** `<season> round <n> (<original team>'s pick)`, the original team named by `teamOf(roster_id)`. */
+/**
+ * `<season> round <n> (<original team>'s pick)`, the original team named by `teamOf(roster_id)`. A
+ * name ending in s takes only an apostrophe: "Hail Mary Heroes' pick".
+ */
 export function draftPickLabel(pick: DraftPick, teamOf: (rosterId: number) => string): string {
   const original = typeof pick.roster_id === "number" ? teamOf(pick.roster_id) : "unknown team";
-  return `${pick.season ?? "?"} round ${pick.round ?? "?"} (${original}'s pick)`;
+  return `${pick.season ?? "?"} round ${pick.round ?? "?"} (${possessive(original)} pick)`;
+}
+
+/** `name's`, or `name'` for a name ending in s or S. */
+export function possessive(name: string): string {
+  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
 }
