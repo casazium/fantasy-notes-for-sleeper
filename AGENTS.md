@@ -99,6 +99,11 @@ Found on 2026-12-08 (milestone D1, PROPOSAL.md v4.5), with the test league:
 
 Rollover (milestone 7): a renewed league is found through the user's leagues list for `league_season`, which leaves a league out until its draft is done (see 2026-12-08 above). So a renewed dynasty league is followed only once its new season's draft (often a rookie draft) has run; until then the old season stays tracked, as PROPOSAL.md's "Lifecycle" says. Not yet seen live: the test account has no league that has been renewed.
 
+Found on 2026-12-08 (player list filters, after 0.2.0):
+
+- `GET /players/nfl` takes `?active=true` and `?position=` (both in Sleeper's docs). With `active=true` it returned 9,421 of 12,229 players: 11.5 MB instead of 14.7 MB, and 2.1 MB instead of 2.6 MB gzipped on the wire, about 20% less. Every active player is in the full list, and all 230 rostered and drafted players of the test league were active.
+- The plugin keeps the full list: a rostered player who retires or is marked inactive in season would drop out of the cache and lose their player note's details, for about 0.5 MB a day. `position` doesn't help, since leagues roster every position. See TODO.md.
+
 ## Releasing
 
 Releases are batched: merge changes to `main` through pull requests, but release only when a batch is ready and the full test pass in [RELEASE.md](RELEASE.md) has run. Don't bump the version except to release.
