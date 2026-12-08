@@ -60,3 +60,15 @@ Dataview 0.5.70, desktop, the same day: both README queries run. The first showe
 Lifecycle on desktop, the same day: with the notes folder changed, a deleted player note was created again in the new folder (with a new `Sleeper.base` there), and a note in the old folder was still updated. Untracking the only league kept all its notes, and Sync now then opened the picker. Not checked: `rostered_by` losing an untracked league's teams (needs two tracked leagues; covered by unit tests), and changing the username (needs a second Sleeper account).
 
 Still to do: rollover (needs a renewed league), the username change, and untracking one of two leagues.
+
+## 0.1.0 release test pass
+
+Run on 2026-12-08 for 0.1.0 (RELEASE.md's "Full test pass"). The code is milestone 7's, which `main` has, plus the version bump.
+
+1. **Automated:** `npm run lint` (no warnings), `npm run build`, `npm run test:coverage` (199 pass; lines 95.7, branches 98.5, functions 100) and `npm run test:zones` pass.
+2. **Live API:** `npm run test:live` passes (208).
+3. **Desktop:** milestone 7's clean install, Dataview, folder and untrack checks above, synced against the test league in Obsidian 1.15.1; a second sync wrote no files.
+4. **Android emulator and iPhone:** milestone 7's checks above, including the player download, a second sync writing nothing, and the last sync time in settings.
+5. **Release notes:** `CHANGELOG.md` has a 0.1.0 section.
+
+Not covered: a real rollover (needs a renewed league, February 2027 at the earliest), a username change (needs a second Sleeper account), and untracking one of two leagues (covered by unit tests).

@@ -21,7 +21,7 @@ Run all of this on the commit you'll tag, and note the results in [VERIFY.md](VE
 1. **Automated:** `npm run lint`, `npm run build`, `npm run test:coverage` and `npm run test:zones` pass. Lint must report no warnings: it uses the same `eslint-plugin-obsidianmd` rules as the directory's review.
 2. **Live API:** `npm run test:live` passes with `SLEEPER_TEST_USERNAME` and `SLEEPER_TEST_LEAGUE_ID` set. A failure here means Sleeper changed something: fix it, or record it, before releasing.
 3. **Desktop:** the VERIFY.md sections for everything in the batch, in `test-vault/`, synced against a real league. Then sync twice and check that the second sync writes no files (`git status test-vault/` if the vault is under git).
-4. **Android emulator and iPhone:** for anything you can see or touch, and for sync itself (the player file is about 5 MB). Check that the last sync time shows in settings.
+4. **Android emulator and iPhone:** for anything you can see or touch, and for sync itself (the player file is about 15 MB). Check that the last sync time shows in settings.
 5. **Release notes:** list what changed for users since the last release, from the merged pull requests, under the version's heading in `CHANGELOG.md`.
 
 ## Cutting a release

@@ -1,7 +1,7 @@
 {
   "id": "fantasy-notes-for-sleeper",
   "name": "Fantasy Notes for Sleeper",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "minAppVersion": "1.10.3",
   "description": "Sync your Sleeper fantasy football leagues into notes for leagues, teams, players, matchups and transactions, with a ready-made base. Read-only, no accounts or API keys.",
   "author": "Casazium",
