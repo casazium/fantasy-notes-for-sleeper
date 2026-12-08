@@ -24,6 +24,9 @@ describe("SleeperClient endpoints", () => {
       [`/league/${L}/matchups/1`]: { status: 200, json: fixture("recorded/matchups-1.json") },
       [`/league/${L}/transactions/1`]: { status: 200, json: fixture("recorded/transactions-1.json") },
       "/players/nfl": { status: 200, json: fixture("recorded/players.json") },
+      [`/league/${L}/drafts`]: { status: 200, json: fixture("recorded/drafts.json") },
+      ["/draft/1100000000000000201/picks"]: { status: 200, json: fixture("recorded/picks.json") },
+      [`/league/${L}/traded_picks`]: { status: 200, json: fixture("built/traded-picks.json") },
     });
     const c = client();
     assert.equal((await c.getState())?.season, "2026");
@@ -35,6 +38,9 @@ describe("SleeperClient endpoints", () => {
     assert.equal((await c.getMatchups(L, 1)).length, 10);
     assert.deepEqual(await c.getTransactions(L, 1), []);
     assert.equal((await c.getPlayers())["4046"]?.position, "QB");
+    assert.deepEqual((await c.getDrafts(L)).map((d) => [d.draft_id, d.type, d.status]), [["1100000000000000201", "snake", "complete"]]);
+    assert.equal((await c.getDraftPicks("1100000000000000201")).length, 230);
+    assert.equal((await c.getTradedPicks(L)).length, 5);
     assert.ok(__requests.every((u) => u.startsWith(SLEEPER_API + "/")));
   });
 

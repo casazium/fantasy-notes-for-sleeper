@@ -1,0 +1,50 @@
+[
+ {
+  "created": 1796697670426,
+  "creators": [
+   "1100000000000000101"
+  ],
+  "draft_id": "1100000000000000201",
+  "draft_order": {
+   "1100000000000000101": 10
+  },
+  "last_message_id": "1100000000000000301",
+  "last_message_time": 1796699397224,
+  "last_picked": 1796699396094,
+  "league_id": "1100000000000000001",
+  "metadata": {
+   "description": "",
+   "league_type": "2",
+   "name": "Test Dynasty League",
+   "scoring_type": "dynasty_ppr",
+   "show_team_names": "0"
+  },
+  "season": "2027",
+  "season_type": "regular",
+  "settings": {
+   "alpha_sort": 0,
+   "autopause_enabled": 0,
+   "autostart": 1,
+   "cpu_autopick": 1,
+   "enforce_position_limits": 1,
+   "nomination_timer": 60,
+   "pick_timer": 10,
+   "player_type": 0,
+   "reversal_round": 0,
+   "rounds": 23,
+   "slots_bn": 10,
+   "slots_def": 1,
+   "slots_flex": 2,
+   "slots_k": 1,
+   "slots_qb": 1,
+   "slots_rb": 2,
+   "slots_te": 1,
+   "slots_wr": 2,
+   "teams": 10
+  },
+  "sport": "nfl",
+  "start_time": 1796699012306,
+  "status": "complete",
+  "type": "snake"
+ }
+]

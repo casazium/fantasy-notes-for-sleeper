@@ -1,5 +1,5 @@
 import { requestUrl } from "obsidian";
-import type { League, LeagueUser, Matchup, NflState, Player, Roster, SleeperUser, Transaction } from "./types";
+import type { Draft, DraftPick, DraftSelection, League, LeagueUser, Matchup, NflState, Player, Roster, SleeperUser, Transaction } from "./types";
 
 /** The only host the plugin calls. */
 export const SLEEPER_API = "https://api.sleeper.app/v1";
@@ -81,6 +81,21 @@ export class SleeperClient {
   /** `round` is the week. */
   getTransactions(leagueId: string, round: number): Promise<Transaction[]> {
     return this.list<Transaction>(`/league/${encodeURIComponent(leagueId)}/transactions/${round}`);
+  }
+
+  /** The league's drafts, most recent first. A dynasty league can have more than one. */
+  getDrafts(leagueId: string): Promise<Draft[]> {
+    return this.list<Draft>(`/league/${encodeURIComponent(leagueId)}/drafts`);
+  }
+
+  /** The picks made so far in a draft. */
+  getDraftPicks(draftId: string): Promise<DraftSelection[]> {
+    return this.list<DraftSelection>(`/draft/${encodeURIComponent(draftId)}/picks`);
+  }
+
+  /** Every pick, current or future, that changed hands in the league. */
+  getTradedPicks(leagueId: string): Promise<DraftPick[]> {
+    return this.list<DraftPick>(`/league/${encodeURIComponent(leagueId)}/traded_picks`);
   }
 
   /** Every NFL player, keyed by player ID: a large response, so callers cache it. */

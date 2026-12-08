@@ -13,6 +13,7 @@ import { __setRequestHandler } from "obsidian";
 import { SleeperClient } from "../src/sleeper/client";
 import { myRoster, pairings, rosterSlots, scoringType, standings, teamName } from "../src/sleeper/derive";
 import { lastWeek, leagueStatus, pickerSeasons, weeksToSync } from "../src/sleeper/seasons";
+import { draftOrder, draftTeams, futurePicks, isDynasty, pickLabel, seasonDraftStarted, startedDrafts } from "../src/sleeper/drafts";
 import { checkUsername, loadPickerSeasons, lookupLeague } from "../src/sleeper/account";
 import { fetchLeagues, runSync } from "../src/sync/syncEngine";
 import { PlayerCache } from "../src/sleeper/playerCache";
@@ -129,6 +130,41 @@ describe("live Sleeper API", { timeout: 180_000, skip }, () => {
         "matchups in weeks", weeks.map((w, i) => `${w}:${games[i].length}`).join(" "), "· transactions by round", byRound.join(" ") || "(none)");
     }
     console.log("   transaction types seen:", Object.fromEntries(types));
+  });
+
+  it("0.2: drafts, picks and traded picks have the documented fields", async () => {
+    // Also records what PROPOSAL.md's milestone D1 asks for. The output names no league or user.
+    const id = leagueId as string;
+    const [league, drafts, traded, rosters] = await Promise.all([c.getLeague(id), c.getDrafts(id), c.getTradedPicks(id), c.getRosters(id)]);
+    assert.ok(league, "test league not found");
+    logOptional("league.settings", league.settings ?? {}, ["type", "draft_rounds"]);
+    console.log("   drafts:", drafts.map((d) => `${d.season} ${d.type} ${d.status}`).join(", ") || "(none)", "· traded picks:", traded.length);
+    for (const d of drafts) hasFields("draft", d, ["draft_id", "season", "type", "status", "created", "settings.rounds", "settings.teams"]);
+    for (const t of traded) hasFields("traded pick", t, ["season", "round", "roster_id", "owner_id", "previous_owner_id"]);
+    for (const s of startedDrafts(drafts)) {
+      const picks = draftOrder(await c.getDraftPicks(s.id));
+      for (const p of picks) {
+        hasFields(`pick ${p.pick_no}`, p, ["player_id", "roster_id", "round", "draft_slot", "pick_no", "is_keeper",
+          "metadata.first_name", "metadata.last_name", "metadata.position"]);
+      }
+      const teams = draftTeams(s.draft, picks);
+      const last = picks[picks.length - 1];
+      console.log(`   ${s.noteName}: ${picks.length} picks, ${teams} teams, roster_id is a ${typeof picks[0]?.roster_id},`,
+        "first", picks[0] ? pickLabel(picks[0].round, picks[0].pick_no as number, teams) : "-",
+        "last", last ? pickLabel(last.round, last.pick_no as number, teams) : "-",
+        "auction prices:", picks.filter((p) => p.metadata && "amount" in p.metadata).length);
+    }
+    const holdings = futurePicks(league, rosters.map((r) => r.roster_id as number), traded, seasonDraftStarted(drafts, league.season));
+    console.log("   dynasty:", isDynasty(league), "future picks:", holdings.length, "seasons:", [...new Set(holdings.map((h) => h.season))].join(" "));
+
+    // Every league the test user has in league_season: whether a renewed league lists its next draft before it starts.
+    const state = await c.getState();
+    const user = await c.getUser(username as string);
+    const current = await c.getUserLeagues(user?.user_id as string, Number(state?.league_season));
+    for (const [n, l] of current.entries()) {
+      const ds = await c.getDrafts(l.league_id as string);
+      console.log(`   league ${n + 1} (${l.season}, renewed: ${l.previous_league_id ? "yes" : "no"}): drafts`, ds.map((d) => `${d.season} ${d.status}`).join(", ") || "(none)");
+    }
   });
 
   it("the player database has the fields for every rostered player", async () => {

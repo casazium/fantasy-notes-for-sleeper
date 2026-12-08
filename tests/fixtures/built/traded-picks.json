@@ -1,0 +1,37 @@
+[
+ {
+  "season": "2027",
+  "round": 1,
+  "roster_id": 3,
+  "previous_owner_id": 1,
+  "owner_id": 2
+ },
+ {
+  "season": "2028",
+  "round": 2,
+  "roster_id": 1,
+  "previous_owner_id": 1,
+  "owner_id": 4
+ },
+ {
+  "season": "2027",
+  "round": 2,
+  "roster_id": 2,
+  "previous_owner_id": 3,
+  "owner_id": 2
+ },
+ {
+  "season": "2025",
+  "round": 1,
+  "roster_id": 4,
+  "previous_owner_id": 4,
+  "owner_id": 1
+ },
+ {
+  "season": "2031",
+  "round": 1,
+  "roster_id": 2,
+  "previous_owner_id": 2,
+  "owner_id": 3
+ }
+]
