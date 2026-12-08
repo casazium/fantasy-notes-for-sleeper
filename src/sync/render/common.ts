@@ -51,6 +51,7 @@ export interface LeagueModel {
 export const leagueRef = (id: string): NoteRef => ({ type: "league", id });
 export const teamRef = (leagueId: string, rosterId: number): NoteRef => ({ type: "team", id: `${leagueId}:${rosterId}` });
 export const playerRef = (id: string): NoteRef => ({ type: "player", id });
+export const draftRef = (id: string): NoteRef => ({ type: "draft", id });
 
 /** A league's teams in standings order, with names and managers. Rosters without a `roster_id` are left out. */
 export function leagueModel(id: string, league: League, users: readonly LeagueUser[], rosters: readonly Roster[], userId: string): LeagueModel {

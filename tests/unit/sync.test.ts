@@ -17,6 +17,8 @@ import { GEN_END, GEN_START } from "../../src/vault/sections";
 const L = "1100000000000000001";
 const B = "1200000000000000001";
 const U = "1100000000000000101";
+const LD = "1100000000000000201"; // the recorded league's draft
+const BD = "1200000000000000201"; // the built league's auction, in progress
 const recorded = { id: L, name: "Test Dynasty League", season: "2027" };
 const built = { id: B, name: "Built Test League", season: "2026" };
 const ok = (json: unknown): FakeResponse => ({ status: 200, json });
@@ -42,6 +44,10 @@ function routes(over: Record<string, FakeResponse> = {}): Record<string, FakeRes
     [`/league/${B}/users`]: ok(fixture("built/users.json")),
     [`/league/${B}/rosters`]: ok(fixture("built/rosters.json")),
     "/players/nfl": ok(fixture("recorded/players.json")),
+    [`/league/${L}/drafts`]: ok(fixture("recorded/drafts.json")),
+    [`/draft/${LD}/picks`]: ok(fixture("recorded/picks.json")),
+    [`/league/${B}/drafts`]: ok(fixture("built/drafts.json")),
+    [`/draft/${BD}/picks`]: ok(fixture("built/picks.json")),
     ...gameRoutes(),
     ...over,
   };
@@ -73,7 +79,8 @@ describe("a full sync", () => {
     assert.deepEqual(notesOf(vault, "matchup").map((p) => p.slice(p.lastIndexOf("/") + 1)), Array.from({ length: 13 }, (_, i) => `W${String(i + 1).padStart(2, "0")}.md`));
     assert.ok(notesOf(vault, "matchup").every((p) => p.startsWith("Sleeper/2026/Built Test League/Matchups/")));
     assert.deepEqual(notesOf(vault, "transactions").sort(), ["Sleeper/2026/Built Test League/Transactions.md", "Sleeper/2027/Test Dynasty League/Transactions.md"]);
-    assert.equal(r.created, 2 + 14 + allPlayers.size + 13 + 2);
+    assert.deepEqual(notesOf(vault, "draft").sort(), ["Sleeper/2026/Built Test League/Draft.md", "Sleeper/2027/Test Dynasty League/Draft.md"]);
+    assert.equal(r.created, 2 + 14 + allPlayers.size + 13 + 2 + 2);
     assert.deepEqual([r.updated, r.unchanged], [0, 0]);
     assert.deepEqual(r.info, ["Created Sleeper/Sleeper.base with the Standings, Players and Injuries views."]);
     assert.ok(vault.files.has("Sleeper/Sleeper.base"));
@@ -352,6 +359,7 @@ describe("season rollover", () => {
     [`/league/${N}/users`]: ok(fixture("built/users.json")),
     [`/league/${N}/rosters`]: ok(fixture("built/rosters.json")),
     [`/league/${N}/transactions/1`]: ok([]),
+    [`/league/${N}/drafts`]: ok([]),
     ...over,
   });
 
@@ -402,5 +410,112 @@ describe("season rollover", () => {
     serve(nextRoutes({ [`/user/${U}/leagues/nfl/2027`]: ok([]), [`/user/${U}/leagues/nfl/2026`]: { status: 500, json: null } }));
     const second = await sync([built]);
     assert.deepEqual(second.errors, ["New season: couldn't read your 2026 leagues: Sleeper answered with an error (500). Try again later."]);
+  });
+});
+
+describe("draft notes (0.2)", () => {
+  const builtDraft = "Sleeper/2026/Built Test League/Draft.md";
+  const recordedDraft = "Sleeper/2027/Test Dynasty League/Draft.md";
+  const picks = fixture<Record<string, unknown>[]>("built/picks.json");
+
+  it("writes a note for each started draft, links its picks, and says in player notes where they were drafted", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    const r = await sync();
+    assert.deepEqual(r.errors, []);
+    // The built league's 2027 draft hasn't started, so it has no note.
+    assert.deepEqual(notesOf(vault, "draft").sort(), [builtDraft, recordedDraft]);
+    assert.deepEqual(vault.frontmatter(builtDraft), {
+      sleeper_type: "draft", sleeper_id: BD, sleeper_league: "[[Built Test League|Built Test League]]", sleeper_season: 2026,
+      draft_type: "auction", draft_status: "drafting", sleeper_rounds: 3, sleeper_count: 5,
+    });
+    const text = vault.text(builtDraft);
+    assert.match(text, /Auction draft, 4 teams, 3 rounds\. In progress: 5 picks so far\./);
+    assert.match(text, /\| 1\.01 \| 1 \| \[\[Gridiron Gang 1\\\|Gridiron Gang 1\]\] \| \[\[Patrick Mahomes\\\|Patrick Mahomes\]\] \(keeper\) \| QB \| \$58 \|/);
+    assert.equal(vault.frontmatter(recordedDraft)?.sleeper_count, 230);
+    assert.match(vault.text(recordedDraft), /Snake draft, 10 teams, 23 rounds\. Complete\.[\s\S]*### Round 23\n/);
+    const mahomes = vault.text("Sleeper/Players/Patrick Mahomes.md");
+    assert.match(mahomes, /\nDrafted for \$58 by \[\[Gridiron Gang 1\|Gridiron Gang 1\]\] in \[\[Sleeper\/2026\/Built Test League\/Draft\|Built Test League 2026 Draft\]\] as a keeper\.\nDrafted 6\.05 \(55 overall\) by \[\[Team 7\|Team 7\]\] in \[\[Sleeper\/2027\/Test Dynasty League\/Draft\|Test Dynasty League 2027 Draft\]\]\.\n/);
+  });
+
+  it("a drafted player who was later dropped appears in the draft note as plain text, and no player note is created for them", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync();
+    assert.match(vault.text(builtDraft), /\| 1\.04 \| 4 \| \[\[delta_mgr\\\|delta_mgr\]\] \| Dropped Rookie \| WR \| \$1 \|/);
+    assert.match(vault.text(builtDraft), /\| 2\.01 \| 5 \| Team \? \| 9998 \| {2}\| {2}\|/);
+    const ids = notesOf(vault, "player").map((p) => vault.frontmatter(p)?.sleeper_id);
+    assert.ok(!ids.includes("9999") && !ids.includes("9998"));
+  });
+
+  it("a draft in progress gets its new picks on the next sync; a finished draft's note is not written again", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync();
+    const more = [...picks, { pick_no: 6, round: 2, draft_slot: 3, roster_id: 3, player_id: "6794", metadata: { amount: "30" } }];
+    serve(routes({ [`/draft/${BD}/picks`]: ok(more) }));
+    vault.writes = [];
+    const r = await sync();
+    assert.deepEqual(r.errors, []);
+    assert.equal(vault.frontmatter(builtDraft)?.sleeper_count, 6);
+    assert.match(vault.text(builtDraft), /\| 2\.02 \| 6 \|/);
+    assert.ok(!vault.writes.some((w) => w.includes(recordedDraft)), vault.writes.join("\n"));
+    // A third sync with the same data writes nothing.
+    vault.writes = [];
+    await sync();
+    assert.deepEqual(vault.writes, []);
+  });
+
+  it("a league with two drafts gets Draft.md and Draft 2.md, matched by draft_id after either is renamed", async () => {
+    const { vault, sync } = setup();
+    const both = fixture<Record<string, unknown>[]>("built/drafts.json").map((d) => ({ ...d, status: "complete" }));
+    const later = [{ pick_no: 1, round: 1, roster_id: 2, player_id: "4046" }];
+    serve(routes({ [`/league/${B}/drafts`]: ok(both), "/draft/1200000000000000202/picks": ok(later) }));
+    await sync([built]);
+    assert.deepEqual(notesOf(vault, "draft").sort(), ["Sleeper/2026/Built Test League/Draft 2.md", builtDraft]);
+    assert.equal(vault.frontmatter("Sleeper/2026/Built Test League/Draft 2.md")?.sleeper_id, "1200000000000000202");
+    vault.move(builtDraft, "Sleeper/2026/Built Test League/Our auction.md");
+    vault.move("Sleeper/2026/Built Test League/Draft 2.md", "Rookie draft.md");
+    serve(routes({ [`/league/${B}/drafts`]: ok(both), "/draft/1200000000000000202/picks": ok([...later, { pick_no: 2, round: 1, roster_id: 1, player_id: "4034" }]) }));
+    const r = await sync([built]);
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual(notesOf(vault, "draft").sort(), ["Rookie draft.md", "Sleeper/2026/Built Test League/Our auction.md"]);
+    assert.equal(vault.frontmatter("Rookie draft.md")?.sleeper_count, 2);
+  });
+
+  it("if the drafts request fails, no player note changes, draft notes are unchanged, and the notice names the error", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync();
+    const before = new Map(notesOf(vault, "player").concat(notesOf(vault, "draft")).map((p) => [p, vault.text(p)]));
+    serve(routes({ [`/league/${B}/drafts`]: { status: 500, json: null }, [`/league/${B}/rosters`]: ok(fixture<Roster[]>("built/rosters.json").map((r) => ({ ...r, players: [] }))) }));
+    vault.writes = [];
+    const r = await sync();
+    assert.ok(r.errors.includes("Built Test League (2026): drafts: Sleeper answered with an error (500). Try again later."), r.errors.join("\n"));
+    assert.ok(r.info.includes("Player notes were not updated, because some leagues' data didn't arrive."));
+    for (const [p, text] of before) assert.equal(vault.text(p), text, p);
+  });
+
+  it("a failed draft's picks lose only that draft's note, and player notes wait for them", async () => {
+    const { vault, sync } = setup();
+    serve(routes({ [`/draft/${BD}/picks`]: { status: 503, json: null } }));
+    const r = await sync();
+    assert.ok(r.errors.includes("Built Test League (2026): draft picks: Sleeper answered with an error (503). Try again later."), r.errors.join("\n"));
+    assert.deepEqual(notesOf(vault, "draft"), [recordedDraft]);
+    assert.equal(notesOf(vault, "player").length, 0);
+  });
+
+  it("keeps the user's text and properties in a draft note", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync([built]);
+    vault.edit(builtDraft, (t) => t.replace("---\n\n", "my_grade: B+\n---\n\nMy intro.\n\n").replace("## My notes\n", "## My notes\n\nReached for the QB.\n"));
+    serve(routes({ [`/draft/${BD}/picks`]: ok(picks.slice(0, 2)) }));
+    await sync([built]);
+    const text = vault.text(builtDraft);
+    assert.equal(vault.frontmatter(builtDraft)?.my_grade, "B+");
+    assert.equal(vault.frontmatter(builtDraft)?.sleeper_count, 2);
+    assert.match(text, /My intro\.\n/);
+    assert.match(text, /Reached for the QB\.\n/);
   });
 });
