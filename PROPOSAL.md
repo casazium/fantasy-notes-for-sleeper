@@ -289,33 +289,35 @@ Claude Code should work through these in order, each on a feature branch with a 
 
 ## Testing and release checklist
 
-- [ ] Unit tests cover the client, every rule in "Seasons" and "Deriving values from the API" (including standings with zero games and tied records), the generated-region and property merge, renderers, links (display names with `|`, `]`, `#`), and file names (names with `/`, `:`, apostrophes, names that sanitise to empty, and namesakes of every note type).
-- [ ] A sync run twice in a row writes no files the second time.
-- [ ] A property and a tag the user added to a generated note keep their values after a sync, including a user property named `league` or `season`.
-- [ ] Renaming or moving a generated note does not create a duplicate, and links to it still work after the next sync.
-- [ ] Two files with the same `sleeper_id` are reported in the notice and only the oldest is written.
-- [ ] A team renamed in Sleeper keeps its note file and updates `team_name`.
-- [ ] A player rostered in two tracked leagues has one note listing both teams, including on the first sync.
-- [ ] Dropping a player from every tracked roster keeps their note with empty `rostered_by` and `sleeper_leagues`; a sync never creates a note for a free agent.
-- [ ] If one league's rosters fail to load, no player note is created or changed and the notice names the error.
-- [ ] Two leagues, or two teams in one league, with the same name get separate notes and unambiguous links.
-- [ ] A stat correction to last week's score is picked up on the next sync.
-- [ ] The current week's matchup note exists before its games are played.
+- [x] Unit tests cover the client, every rule in "Seasons" and "Deriving values from the API" (including standings with zero games and tied records), the generated-region and property merge, renderers, links (display names with `|`, `]`, `#`), and file names (names with `/`, `:`, apostrophes, names that sanitise to empty, and namesakes of every note type).
+- [x] A sync run twice in a row writes no files the second time.
+- [x] A property and a tag the user added to a generated note keep their values after a sync, including a user property named `league` or `season`.
+- [x] Renaming or moving a generated note does not create a duplicate, and links to it still work after the next sync.
+- [x] Two files with the same `sleeper_id` are reported in the notice and only the oldest is written.
+- [x] A team renamed in Sleeper keeps its note file and updates `team_name`.
+- [x] A player rostered in two tracked leagues has one note listing both teams, including on the first sync.
+- [x] Dropping a player from every tracked roster keeps their note with empty `rostered_by` and `sleeper_leagues`; a sync never creates a note for a free agent.
+- [x] If one league's rosters fail to load, no player note is created or changed and the notice names the error.
+- [x] Two leagues, or two teams in one league, with the same name get separate notes and unambiguous links.
+- [x] A stat correction to last week's score is picked up on the next sync.
+- [x] The current week's matchup note exists before its games are played.
 - [ ] Between seasons, before the league is renewed, players still show as rostered and the picker still lists last season's leagues.
 - [ ] A league renewed for a new season is followed automatically, and the old season's notes stay unchanged.
-- [ ] A league with no matchups yet (preseason or offseason) syncs without errors.
-- [ ] When a request fails mid-sync, notes whose data failed are neither created nor changed, and one error notice is shown.
-- [ ] Transaction dates are the same on devices in different time zones.
-- [ ] A second "Sync now" during a sync is refused with a notice.
-- [ ] Typing a username in settings makes no request; only **Check** does.
-- [ ] A league missing from the user's leagues list can be added by its ID or address and syncs normally; an invite link is rejected with a clear message.
-- [ ] A league added by ID whose successor cannot be found after the season changes is named in the notice, not silently dropped.
-- [ ] An existing `Sleeper.base` is never changed by a sync; "Recreate base" keeps the old one as a copy.
-- [ ] `data.json` stays small; the player cache is its own file.
-- [ ] The plugin works on Obsidian mobile, and the last sync time shows in settings there.
-- [ ] A vault with 5,000 or more notes does not slow startup; the plugin does no work on load.
-- [ ] `npm run lint` reports no warnings (no `innerHTML`, clean unload, directory rules).
-- [ ] README covers install, setup, note formats, which properties the plugin owns, the base, and two Dataview example queries.
+- [x] A league with no matchups yet (preseason or offseason) syncs without errors.
+- [x] When a request fails mid-sync, notes whose data failed are neither created nor changed, and one error notice is shown.
+- [x] Transaction dates are the same on devices in different time zones.
+- [x] A second "Sync now" during a sync is refused with a notice.
+- [x] Typing a username in settings makes no request; only **Check** does.
+- [x] A league missing from the user's leagues list can be added by its ID or address and syncs normally; an invite link is rejected with a clear message.
+- [x] A league added by ID whose successor cannot be found after the season changes is named in the notice, not silently dropped.
+- [x] An existing `Sleeper.base` is never changed by a sync; "Recreate base" keeps the old one as a copy.
+- [x] `data.json` stays small; the player cache is its own file.
+- [x] The plugin works on Obsidian mobile, and the last sync time shows in settings there.
+- [x] A vault with 5,000 or more notes does not slow startup; the plugin does no work on load.
+- [x] `npm run lint` reports no warnings (no `innerHTML`, clean unload, directory rules).
+- [x] README covers install, setup, note formats, which properties the plugin owns, the base, and two Dataview example queries.
+
+Audited for 0.1.0 on 2026-12-08: each ticked item is covered by a unit test named after it, a manual check recorded in VERIFY.md, or both (VERIFY.md's "Checklist audit" lists which). The two open items pass their unit tests on recorded and hand-made responses, but wait for a real renewed league (February 2027 at the earliest), because Sleeper lists a renewed league only after its draft.
 
 ## Risks
 
