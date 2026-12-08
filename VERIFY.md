@@ -41,7 +41,7 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sy
 - [ ] In a vault synced in two time zones, transaction dates are the same.
 
 ## Milestone 7: lifecycle and polish
-- [ ] Clean install on desktop: install from a release build into an empty vault, Check the username, pick a league, Sync now; the notes, the base and the notice appear as the README describes.
+- [x] Clean install on desktop: install from a release build into an empty vault, Check the username, pick a league, Sync now; the notes, the base and the notice appear as the README describes.
 - [ ] The same on Android and on iPhone: settings, picker, Sync now (the first sync downloads the player list), the last sync time in settings, the notes and the base.
 - [ ] Untracking a league keeps its notes; on the next sync its teams leave players' `rostered_by`.
 - [ ] Changing the username clears the leagues and opens the picker; changing the folder puts new notes there and keeps updating the old ones.
@@ -49,4 +49,6 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sy
 - [ ] A league added by ID that you aren't in is named in the notice after `league_season` moves on.
 - [ ] The README's Dataview examples work in a vault with Dataview.
 
-Screenshots for the README (`docs/`) and the listing were taken on 2026-12-08 in Obsidian 1.15.1 (macOS) from the made-up league that `tests/demo-vault.ts` writes, put in place of `test-vault/Sleeper/` for the shots. Not yet done: everything above; mobile and rollover need a phone and a renewed league.
+Screenshots for the README (`docs/`) and the listing were taken on 2026-12-08 in Obsidian 1.15.1 (macOS) from the made-up league that `tests/demo-vault.ts` writes, put in place of `test-vault/Sleeper/` for the shots. Clean install on desktop done on 2026-12-08 in Obsidian 1.15.1 (macOS), into a new iCloud vault with the build copied in: the plugin asked to be trusted, Sync now without a username opened settings with the notice, Check opened the picker, the first sync created every note and the base with no errors, a second Sync now during the sync said a sync was already running, and the next sync left every file unchanged (no modification times moved).
+
+iPhone, partly done the same day (Obsidian 1.15.1, iOS) on that vault after iCloud brought it over: the plugin enabled after the trust prompt, "Sync Sleeper leagues" ran from the mobile menu and found every note unchanged, the base's Standings view, the league note and its links opened, and the settings tab (also found through Obsidian's settings search) showed the username, the league and the last sync time. Not checked on iPhone: the picker and a first sync into an empty vault. Still to do: Android, untracking, username and folder changes, rollover (needs a renewed league) and the Dataview examples.
