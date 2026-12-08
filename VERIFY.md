@@ -14,7 +14,7 @@ The automated tests cover the API client, the derivation rules, the note writer 
 - [ ] Closing the picker shows the tracked leagues in settings; the trash button (or Delete on 1.13+) untracks one; they persist after restarting Obsidian.
 - [ ] With a username but no leagues, **Sync now** opens the picker.
 - [ ] **Sync now** shows "Sleeper sync: 0 created, 0 updated, 0 unchanged, 0 errors, 0 duplicates." and updates the last sync time in settings and in the status bar (desktop).
-- [ ] With the network off, **Sync now** shows the errors in a notice that stays until dismissed.
+- [x] With the network off, **Sync now** shows the errors in a notice that stays until dismissed.
 - [ ] Checking a different username clears the tracked leagues and opens the picker.
 - [ ] On Obsidian 1.10.3 to 1.12, the same settings are drawn by `display()` and redraw after Check and the picker.
 
@@ -28,7 +28,7 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS): the first-run notice, an unknown 
 - [ ] A property, a tag and text under **My notes** added to a team or player note are still there after a sync.
 - [ ] With two tracked leagues sharing a player, the player's note lists both teams and both leagues.
 - [ ] `players.json` is in the plugin's folder and `data.json` stays small; a sync within 24 hours of the last makes no request to `/players/nfl` (Network tab).
-- [ ] **Recreate base** keeps the old base as `Sleeper (old).base` and opens a fresh one.
+- [x] **Recreate base** keeps the old base as `Sleeper (old).base` and opens a fresh one.
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sync created 1 league, 10 team and 230 player notes and the base (about 20 seconds); the standings link every team; all three base views show the notes (Injuries: 66 players, matching the notes with an injury status); a second sync reported 241 unchanged and changed no file. `players.json` is 885 KB, `data.json` 236 bytes. Obsidian's frontmatter writer drops the quotes around team IDs such as `…:1`; YAML still reads them as text. Not yet done: two leagues sharing a player (no second real league; covered by unit tests), **Recreate base** in Obsidian, mobile.
 
@@ -72,3 +72,43 @@ Run on 2026-12-08 for 0.1.0 (RELEASE.md's "Full test pass"). The code is milesto
 5. **Release notes:** `CHANGELOG.md` has a 0.1.0 section.
 
 Not covered: a real rollover (needs a renewed league, February 2027 at the earliest), a username change (needs a second Sleeper account), and untracking one of two leagues (covered by unit tests).
+
+## Checklist audit
+
+PROPOSAL.md's "Testing and release checklist", item by item, on 2026-12-08 (Obsidian 1.15.1). "Unit" names a test in `tests/unit/`; "Manual" is a check in this file.
+
+| Checklist item | Evidence |
+| --- | --- |
+| Unit tests cover the client, seasons, derivations, region and property merge, renderers, links, file names | Unit: `client`, `seasons`, `derive` (ties, zero games), `sections`, `render`, "cleans display names in links" (`\|`, `]`, `#`), `paths` (`/`, `:`, apostrophes, empty names), "gives namesakes separate notes" |
+| A second sync writes no files | Unit: "a second sync with the same data writes no files". Manual: desktop, iPhone and Android, no modification time moved |
+| A user's property and tag survive, including `league` and `season` | Unit: "keeps the user's properties, tags and text outside the markers" (adds `league` and `season`). Manual: below |
+| Renaming or moving a note makes no duplicate and links still work | Unit: "finds a moved or renamed note by its ID…". Manual: below |
+| Duplicates are reported and only the oldest is written | Unit: "reports duplicates and writes only the oldest" |
+| A team renamed in Sleeper keeps its file and updates `team_name` | Unit: "never renames a note: a renamed team keeps its file". Not done by hand: it would mean renaming a team in a real league |
+| A player in two tracked leagues has one note listing both | Unit: "a player on teams in two tracked leagues lists both, on the first sync" |
+| A dropped player keeps their note with empty lists; no free-agent notes | Unit: "keeps a dropped player's note with empty lists…" |
+| One league's rosters failing changes no player note | Unit: "if one league's rosters fail…". Manual: network off, below |
+| Namesake leagues and teams get separate notes and clear links | Unit: "gives namesakes separate notes and unambiguous links", "puts a second league of the same name and season in its own folder" |
+| A stat correction is picked up | Unit: "a re-sync fetches only the current and previous weeks, and picks up a stat correction" |
+| The current week's note exists before its games | Unit: "weeks to sync". Live: `state.week` moves early in the week (AGENTS.md, milestone 6) |
+| Between seasons, players stay rostered and the picker lists last season | Unit: "keeps an unrenewed league tracked…", "loadPickerSeasons". **Open:** needs a real offseason |
+| A renewed league is followed, old notes unchanged | Unit: "follows a renewed league into the new season…". **Open:** needs a renewed league |
+| A league with no matchups syncs without errors | Manual: the test league (drafted, not started) synced with 0 errors on desktop, iPhone and Android |
+| A failed request changes nothing it fed, with one error notice | Unit: "a failed week loses only that week's note…", "keeps going when one league's request fails". Manual: network off, below |
+| Transaction dates match across time zones | Unit: "dates them in US Eastern time whatever the device's zone", run under several zones by `npm run test:zones` |
+| A second Sync now during a sync is refused | Unit: `SyncLock`. Manual: desktop, milestone 7 |
+| Typing a username makes no request | Code: the field's `onChange` only stores the text; `checkUsername` runs only from **Check**. Unit: "makes no request for an empty name" |
+| A league added by ID or address syncs; an invite link is rejected | Unit: `lookupLeague`, "league ID from pasted text". Manual: milestone 3 |
+| An unrenewable league added by ID is named in the notice | Unit: "names a league added by ID whose next season can't be found" |
+| The base is never changed by a sync; Recreate keeps a copy | Unit: "is created when missing… and never changed after", "Recreate keeps the old base as (old)…". Manual: below |
+| `data.json` stays small; the player cache is its own file | Manual: `data.json` 236 bytes, `players.json` 885 KB (milestone 5) |
+| Works on mobile; last sync time in settings | Manual: iPhone and Android, milestone 7 |
+| A 5,000-note vault doesn't slow startup | Code: `onload` reads `data.json` and registers the settings tab, ribbon icon, commands and status bar; it reads no notes and makes no request |
+| Lint reports no warnings | `npm run lint`, 0.1.0 release pass |
+| README covers install, setup, formats, owned properties, the base, two Dataview queries | README.md; Dataview checked in milestone 7 |
+
+Manual checks done for this audit (desktop vault synced against the test league, and the Android emulator):
+
+- **Rename, move and user data:** a team note was given `league` and `season` properties, a tag, text under **My notes** and a wrong `sleeper_rank`, then moved and renamed to `Rivals/Rival team.md` outside Obsidian. The next sync made no new team note, fixed the rank, kept the user's properties, tag and text, and pointed the league note's and 23 player notes' links at the new name. Moving it back relinked them again.
+- **Recreate base:** with an edited base, the command kept it as `Sleeper (old).base` and wrote a fresh `Sleeper.base` matching the plugin's own; a later sync changed no file, including a second edit to the base.
+- **Network off (Android):** with Wi-Fi and mobile data off, Sync now showed one notice that stayed until dismissed, listing four errors and saying player notes were not updated; no file changed.
