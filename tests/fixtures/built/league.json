@@ -1,0 +1,12 @@
+{
+ "league_id": "1200000000000000001",
+ "name": "Built Test League",
+ "season": "2026",
+ "status": "in_season",
+ "sport": "nfl",
+ "total_rosters": 4,
+ "previous_league_id": "1200000000000000000",
+ "roster_positions": ["QB", "RB", "WR", "TE", "FLEX", "BN", "BN", "IR"],
+ "scoring_settings": {"rec": 0.5, "pass_td": 4},
+ "settings": {"playoff_week_start": 15, "playoff_teams": 4, "num_teams": 4, "waiver_budget": 100, "taxi_slots": 1, "reserve_slots": 1}
+}

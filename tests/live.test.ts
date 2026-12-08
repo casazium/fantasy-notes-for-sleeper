@@ -1,16 +1,114 @@
 /**
  * Checks against the real Sleeper API. Run with `npm run test:live`; `npm test` never runs this file.
- * They catch API changes that the recorded fixtures in tests/fixtures can't.
+ * They catch API changes that the fixtures in tests/fixtures can't: every field PROPOSAL.md uses that
+ * isn't marked * must be present. Undocumented (*) fields are only logged.
  *
  * The account to test against comes from SLEEPER_TEST_USERNAME and SLEEPER_TEST_LEAGUE_ID. Without
- * them the checks are skipped with a message. Milestone 2 adds the checks themselves.
+ * them the checks are skipped with a message.
  */
+import "./helpers";
 import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { __setRequestHandler } from "obsidian";
+import { SleeperClient } from "../src/sleeper/client";
+import { myRoster, pairings, rosterSlots, scoringType, standings, teamName } from "../src/sleeper/derive";
+import { lastWeek, leagueStatus, pickerSeasons, weeksToSync } from "../src/sleeper/seasons";
 
 const username = process.env.SLEEPER_TEST_USERNAME;
 const leagueId = process.env.SLEEPER_TEST_LEAGUE_ID;
 const skip = !username || !leagueId ? "set SLEEPER_TEST_USERNAME and SLEEPER_TEST_LEAGUE_ID to run the live checks" : false;
 
-describe("live Sleeper API", { timeout: 120_000 }, () => {
-  it("has a test account to check against", { skip }, () => {});
+/** Fails unless every key is present on the object (a null value counts as present). */
+function hasFields(what: string, o: unknown, keys: string[]) {
+  assert.ok(o && typeof o === "object", `${what}: not an object`);
+  const missing = keys.filter((k) => {
+    const [head, ...rest] = k.split(".");
+    let v: unknown = o;
+    for (const part of [head, ...rest]) {
+      if (!v || typeof v !== "object" || !(part in v)) return true;
+      v = (v as Record<string, unknown>)[part];
+    }
+    return false;
+  });
+  assert.deepEqual(missing, [], `${what} lacks ${missing.join(", ")}`);
+}
+
+/** Logs which undocumented (*) fields are present, without failing. */
+function logOptional(what: string, o: object, keys: string[]) {
+  console.log(`   ${what} *:`, keys.map((k) => `${k}=${k in o ? "yes" : "missing"}`).join(" "));
+}
+
+describe("live Sleeper API", { timeout: 180_000, skip }, () => {
+  __setRequestHandler(null);
+  const c = new SleeperClient();
+
+  it("state, user and leagues list have the documented fields", async () => {
+    const state = await c.getState();
+    console.log("— state:", JSON.stringify(state));
+    hasFields("state/nfl", state, ["season", "league_season", "week", "season_type"]);
+
+    const user = await c.getUser(username as string);
+    hasFields("user", user, ["user_id", "display_name"]);
+
+    let listed = 0;
+    for (const season of pickerSeasons(state ?? {})) {
+      const leagues = await c.getUserLeagues(user?.user_id as string, season);
+      console.log(`   leagues in ${season}:`, leagues.length);
+      for (const l of leagues) hasFields(`leagues list ${season}`, l, ["league_id", "name", "season", "previous_league_id"]);
+      listed += leagues.length;
+    }
+    assert.ok(listed > 0, "the test user has no leagues in the picker's seasons");
+  });
+
+  it("the test league's settings, rosters, users, matchups and transactions have the documented fields", async () => {
+    const id = leagueId as string;
+    const [league, rosters, users, matchups, transactions, state, user] = await Promise.all([
+      c.getLeague(id), c.getRosters(id), c.getLeagueUsers(id), c.getMatchups(id, 1), c.getTransactions(id, 1), c.getState(), c.getUser(username as string),
+    ]);
+    assert.ok(league, "test league not found");
+    hasFields("league", league, ["name", "season", "roster_positions", "scoring_settings.rec", "previous_league_id"]);
+    logOptional("league.settings", league.settings ?? {}, ["playoff_week_start", "playoff_teams"]);
+
+    assert.ok(rosters.length > 0, "no rosters");
+    for (const r of rosters) {
+      hasFields(`roster ${r.roster_id}`, r, ["roster_id", "owner_id", "players", "starters", "reserve",
+        "settings.wins", "settings.losses", "settings.ties", "settings.fpts", "settings.fpts_decimal"]);
+    }
+    logOptional("roster", rosters[0], ["co_owners", "taxi"]);
+    logOptional("roster.settings", rosters[0].settings ?? {}, ["fpts_against", "fpts_against_decimal"]);
+
+    assert.ok(users.length > 0, "no users");
+    for (const u of users) hasFields("league user", u, ["user_id", "display_name", "metadata"]);
+    logOptional("user.metadata", users[0].metadata ?? {}, ["team_name"]);
+
+    console.log("   matchups in week 1:", matchups.length);
+    for (const m of matchups) hasFields("matchup", m, ["roster_id", "matchup_id", "points", "starters"]);
+
+    console.log("   transactions in week 1:", transactions.length);
+    for (const t of transactions) {
+      hasFields("transaction", t, ["type", "status", "created", "roster_ids", "adds", "drops", "draft_picks", "waiver_budget"]);
+      if (t.type === "waiver") hasFields("waiver claim", t, ["settings.waiver_bid"]);
+    }
+
+    // The derivations run on the live data without surprises.
+    const table = standings(rosters);
+    assert.deepEqual(table.map((s) => s.rank), rosters.map((_, i) => i + 1));
+    console.log("   status:", leagueStatus(league.season, state ?? {}), "last week:", lastWeek(league.settings),
+      "weeks:", weeksToSync(league.season, state ?? {}, league.settings).length, "scoring:", scoringType(league.scoring_settings?.rec),
+      "slots:", rosterSlots(league.roster_positions), "games in week 1:", pairings(matchups).games.length,
+      "my team:", (() => { const r = myRoster(rosters, user?.user_id); return r ? teamName(r, users) : "(none)"; })());
+  });
+
+  it("the player database has the fields for every rostered player", async () => {
+    const rosters = await c.getRosters(leagueId as string);
+    const players = await c.getPlayers();
+    const ids = [...new Set(rosters.flatMap((r) => r.players ?? []))];
+    console.log("   players in database:", Object.keys(players).length, "rostered:", ids.length);
+    for (const id of ids) hasFields(`player ${id}`, players[id], ["first_name", "last_name", "position", "team", "injury_status"]);
+  });
+
+  it("an unknown user or league is null, not an error", async () => {
+    assert.equal(await c.getUser("no-such-user-fnfs-0000"), null);
+    assert.equal(await c.getLeague("1"), null);
+  });
 });

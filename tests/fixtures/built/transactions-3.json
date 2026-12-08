@@ -1,0 +1,14 @@
+[
+ {"type": "trade", "status": "complete", "created": 1789875000000, "transaction_id": "t1", "leg": 3, "roster_ids": [1, 2],
+  "adds": {"4034": 1, "6794": 2}, "drops": {"4034": 2, "6794": 1},
+  "draft_picks": [{"season": "2027", "round": 1, "roster_id": 3, "previous_owner_id": 1, "owner_id": 2}],
+  "waiver_budget": [{"sender": 1, "receiver": 2, "amount": 15}], "settings": null},
+ {"type": "waiver", "status": "complete", "created": 1790870400000, "transaction_id": "t2", "leg": 3, "roster_ids": [1],
+  "adds": {"8132": 1}, "drops": {"9999": 1}, "draft_picks": [], "waiver_budget": [], "settings": {"waiver_bid": 22}},
+ {"type": "free_agent", "status": "complete", "created": 1790870400000, "transaction_id": "t3", "leg": 3, "roster_ids": [2],
+  "adds": {"7564": 2}, "drops": null, "draft_picks": [], "waiver_budget": [], "settings": null},
+ {"type": "commissioner", "status": "complete", "created": 1796580000000, "transaction_id": "t4", "leg": 3, "roster_ids": [3],
+  "adds": null, "drops": {"1111": 3}, "draft_picks": [], "waiver_budget": [], "settings": null},
+ {"type": "waiver", "status": "failed", "created": 1790870400000, "transaction_id": "t5", "leg": 3, "roster_ids": [2],
+  "adds": {"8132": 2}, "drops": null, "draft_picks": [], "waiver_budget": [], "settings": {"waiver_bid": 10}}
+]
