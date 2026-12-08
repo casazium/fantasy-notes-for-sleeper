@@ -1,6 +1,6 @@
 # Manual checks in Obsidian
 
-The automated tests cover the API client, the derivation rules, the note writer and the renderers. They can't cover Obsidian's UI, Bases or a real sync. Run these checks in `test-vault/` with Obsidian 1.10.3 or newer: `npm run build`, then copy `main.js`, `manifest.json` and `styles.css` into `test-vault/.obsidian/plugins/fantasy-notes-for-sleeper/`.
+The automated tests cover the API client, the derivation rules, the note writer and the renderers. They can't cover Obsidian's UI, Bases or a real sync. Run these checks in `test-vault/` with Obsidian 1.10.3 or newer: `npm run build`, then copy `main.js`, `manifest.json` and `styles.css` into `test-vault/.obsidian/plugins/fantasy-notes-for-sleeper/`. Quit and reopen Obsidian after copying a new build: *View → Force Reload* keeps running the old plugin code.
 
 ## Milestone 1: scaffold
 - [ ] The plugin appears in Settings → Community plugins as **Fantasy Notes for Sleeper** and turns on without errors in the developer console.
@@ -47,7 +47,7 @@ Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sy
 - [ ] Changing the username clears the leagues and opens the picker; changing the folder puts new notes there and keeps updating the old ones.
 - [ ] After `league_season` moves on (February), a renewed league is synced into the new season folder and the notice says so; settings show the new season's league; last season's notes are unchanged.
 - [ ] A league added by ID that you aren't in is named in the notice after `league_season` moves on.
-- [ ] The README's Dataview examples work in a vault with Dataview.
+- [x] The README's Dataview examples work in a vault with Dataview.
 
 Screenshots for the README (`docs/`) and the listing were taken on 2026-12-08 in Obsidian 1.15.1 (macOS) from the made-up league that `tests/demo-vault.ts` writes, put in place of `test-vault/Sleeper/` for the shots. Clean install on desktop done on 2026-12-08 in Obsidian 1.15.1 (macOS), into a new iCloud vault with the build copied in: the plugin asked to be trusted, Sync now without a username opened settings with the notice, Check opened the picker, the first sync created every note and the base with no errors, a second Sync now during the sync said a sync was already running, and the next sync left every file unchanged (no modification times moved).
 
@@ -55,4 +55,8 @@ iPhone, partly done the same day (Obsidian 1.15.1, iOS) on that vault after iClo
 
 Android done the same day (Obsidian 1.15.1, Android emulator) in an empty vault with only the build: trust prompt, Sync now without a username (notice, settings opened), Check opened the picker, the first sync downloaded the player list (`players.json`, 0.9 MB) and created every note and the base, the next sync left every file unchanged, and the Standings and Players views, a player note's links and the last sync time in settings all worked. The check message there read "Checked: name (name)" when the display name is the username; it now leaves the display name out in that case.
 
-Still to do: untracking, username and folder changes, rollover (needs a renewed league) and the Dataview examples.
+Dataview 0.5.70, desktop, the same day: both README queries run. The first showed an empty position column, because Dataview deletes any frontmatter property named `position`; the property is now `sleeper_position` (PROPOSAL.md v4.4), and after a sync the query lists the team's injured players with their positions. The second query was run with `sleeper_season = 2027`, the test league's season.
+
+Lifecycle on desktop, the same day: with the notes folder changed, a deleted player note was created again in the new folder (with a new `Sleeper.base` there), and a note in the old folder was still updated. Untracking the only league kept all its notes, and Sync now then opened the picker. Not checked: `rostered_by` losing an untracked league's teams (needs two tracked leagues; covered by unit tests), and changing the username (needs a second Sleeper account).
+
+Still to do: rollover (needs a renewed league), the username change, and untracking one of two leagues.

@@ -135,7 +135,7 @@ describe("renderPlayer", () => {
   it("lists every team that rosters the player, and each league once", () => {
     const r = renderPlayer("4046", { first_name: "Patrick", last_name: "Mahomes", position: "QB", team: "KC", injury_status: null }, rostering, links);
     assert.deepEqual(r.properties, {
-      sleeper_type: "player", sleeper_id: "4046", position: "QB", nfl_team: "KC", injury_status: null,
+      sleeper_type: "player", sleeper_id: "4046", sleeper_position: "QB", nfl_team: "KC", injury_status: null,
       rostered_by: ["P[team:1:1|Alpha]", "P[team:1:2|Beta]", "P[team:2:5|Gamma]"],
       sleeper_leagues: ["P[league:1|One]", "P[league:2|Two]"],
     });
@@ -150,7 +150,7 @@ describe("renderPlayer", () => {
 
   it("leaves out a missing position", () => {
     const r = renderPlayer("9", { team: "XYZ", injury_status: "IR." }, [], links);
-    assert.equal(r.properties.position, null);
+    assert.equal(r.properties.sleeper_position, null);
     assert.match(r.body, /^\*\*XYZ\.\*\* IR\.\n/);
   });
 });

@@ -57,11 +57,11 @@ You can rename and move the notes: the plugin finds them by `sleeper_type` and `
 | --- | --- |
 | League | `sleeper_type`, `sleeper_id`, `league_name`, `sleeper_season`, `scoring`, `roster_slots`, `sleeper_teams`, `my_team` |
 | Team | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `team_name`, `manager`, `wins`, `losses`, `ties`, `points_for`, `points_against`, `sleeper_rank` |
-| Player | `sleeper_type`, `sleeper_id`, `position`, `nfl_team`, `injury_status`, `rostered_by`, `sleeper_leagues` |
+| Player | `sleeper_type`, `sleeper_id`, `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by`, `sleeper_leagues` |
 | Matchup | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `sleeper_week`, `pairings` |
 | Transactions | `sleeper_type`, `sleeper_id`, `sleeper_league`, `sleeper_season`, `sleeper_count` |
 
-`sleeper_league`, `my_team`, `rostered_by` and `sleeper_leagues` are links (the last two are lists). Names that you might already use for your own properties carry a `sleeper_` prefix.
+`sleeper_league`, `my_team`, `rostered_by` and `sleeper_leagues` are links (the last two are lists). Names that you might already use for your own properties carry a `sleeper_` prefix. The player's position is `sleeper_position` because Dataview ignores a property named `position`.
 
 ### The base
 
@@ -81,7 +81,7 @@ With the [Dataview](https://github.com/blacksmithgu/obsidian-dataview) plugin, t
 
 ````markdown
 ```dataview
-TABLE position, nfl_team, injury_status
+TABLE sleeper_position AS "Position", nfl_team, injury_status
 WHERE sleeper_type = "player" AND injury_status AND contains(rostered_by, this.file.link)
 SORT injury_status
 ```
@@ -101,9 +101,9 @@ SORT points_for DESC
 
 - **New season.** When Sleeper's new league year starts, each sync looks for your leagues' renewals. A renewed league is synced in place of last season's, into a new season folder, and the notice says so. Last season's notes stay as they are. Until a league is renewed, last season's league stays tracked and its players still count as rostered. Sleeper lists a renewed league only once its draft is done.
 - **Leagues added by ID** are synced like any other, even if you aren't in them (then there is no `my_team`). If you aren't in the league, its renewal can't be found automatically: the notice says so, and you add next season's league by ID.
-- **Untracking a league** (the trash button in settings) keeps its notes; they are no longer updated, and its teams drop out of players' `rostered_by` on the next sync.
+- **Untracking a league** (the × button beside it in settings) keeps its notes; they are no longer updated, and its teams drop out of players' `rostered_by` on the next sync.
 - **Changing the username** clears the tracked leagues and opens the picker. Existing notes stay.
-- **Changing the notes folder** puts new notes in the new folder. Existing notes stay where they are and are still updated.
+- **Changing the notes folder** puts new notes, and a new `Sleeper.base` if that folder has none, in the new folder. Existing notes stay where they are and are still updated.
 - **Partial failures.** If a request fails, the notes that need its data are neither created nor changed, the rest of the sync goes on, and the notice lists what failed. Player notes change only when every tracked league's rosters arrived, so nobody is shown as dropped by mistake.
 
 ## Network use (disclosure)

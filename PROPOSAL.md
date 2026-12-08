@@ -1,4 +1,4 @@
-# Fantasy Notes for Sleeper: Plugin Proposal (v4.3)
+# Fantasy Notes for Sleeper: Plugin Proposal (v4.4)
 
 Dec 7, 2026 · @Bob · Casazium
 
@@ -14,6 +14,7 @@ It is the third Casazium plugin, after Forecast Journal and Tasklines, and follo
 
 ### Revision history
 
+- **v4.4** (Dataview check in milestone 7): the player's position is the `sleeper_position` property, not `position`, because Dataview drops any frontmatter property named `position` (Obsidian once used that key internally).
 - **v4.3** (note writer in milestone 4): new file and folder names also drop `#`, `^`, `[` and `]`, because a file named with them can't be linked to; a new note's skeleton holds only `sleeper_type` and `sleeper_id`, and the writer adds the other owned properties straight after; when every name for a new note is taken, the last one is numbered.
 - **v4.2** (live responses in milestone 2): roster `fpts_against` and `fpts_against_decimal` and the manager's `metadata.team_name` marked optional, because real responses leave them out (before any scored game, and when no team name is set); `league_season` described correctly, with `league_create_season` noted; the player file is about 15 MB, not 5 MB; the test league already has its week 1 schedule.
 - **v4.1:** the league picker also offers the following season and an "Add league by ID or link" field, because a test showed Sleeper does not list a league under its creator's leagues until its draft is done; league `status` is not used for the season; the live test league is described.
@@ -98,7 +99,7 @@ Sleeper does not provide several values directly. They are computed as follows.
 - **Player name:** `first_name last_name`. Team defenses (position `DEF`, where the `player_id` is the team abbreviation) are named `<first_name> <last_name> Defense`, for example `Kansas City Chiefs Defense`.
 - **NFL team name:** a built-in table of the 32 team abbreviations to full names. An unknown abbreviation is shown as is; a missing `team` is shown as "Free agent" and `nfl_team` is empty.
 - **Injury status:** `injury_status` as given; null is shown in the body as "No injury reported" and stored as an empty property.
-- **Position:** `position` as given; if missing, the property is empty and the body leaves it out.
+- **Position:** `position` as given, in the `sleeper_position` property; if missing, the property is empty and the body leaves it out.
 - **Roster sections:** Starters are `starters` in slot order, with `"0"` shown as an empty slot. Reserve is `reserve`, Taxi is `taxi`, and Bench is every other player in `players`. Players in all four sections count as rostered.
 - **Matchup pairings:** rosters with the same `matchup_id` play each other. A roster with a null `matchup_id` is listed as "No game" (a bye, or out of the playoffs). Playoff brackets are post-MVP.
 - **Transactions:** only entries with `status: complete`. Dates come from `created` (milliseconds) converted to US Eastern time (`America/New_York`), written `YYYY-MM-DD`, so every device writes the same date. FAAB is `settings.waiver_bid` for waiver claims and `waiver_budget` for FAAB traded between teams. Players without a note are written as plain text, not links. Draft picks are written as `<season> round <n> (<original team>'s pick)`. Which round holds offseason transactions is confirmed with a live test in milestone 6 and recorded in AGENTS.md.
@@ -110,8 +111,8 @@ Sleeper does not provide several values directly. They are computed as follows.
 | View | Filter | Columns | Group by | Sort |
 | --- | --- | --- | --- | --- |
 | Standings | `sleeper_type` is `team` | `team_name`, `manager`, `wins`, `losses`, `ties`, `points_for`, `points_against`, `sleeper_rank` | `sleeper_league` | `sleeper_rank` ascending |
-| Players | `sleeper_type` is `player` and `rostered_by` is not empty | `position`, `nfl_team`, `injury_status`, `rostered_by` | `position` | file name |
-| Injuries | `sleeper_type` is `player`, `rostered_by` is not empty, `injury_status` is not empty | `position`, `nfl_team`, `injury_status`, `rostered_by` | `injury_status` | file name |
+| Players | `sleeper_type` is `player` and `rostered_by` is not empty | `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by` | `sleeper_position` | file name |
+| Injuries | `sleeper_type` is `player`, `rostered_by` is not empty, `injury_status` is not empty | `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by` | `injury_status` | file name |
 
 There is no transactions view: each league keeps its transactions in one note, so a view would show one row per season.
 
@@ -223,13 +224,13 @@ A newly created note's skeleton is: its `sleeper_type` and `sleeper_id` properti
 
 ## Note formats and frontmatter
 
-Every generated note carries `sleeper_type` and `sleeper_id`. Property names use snake\_case. Generic names that users are likely to have already (`league`, `season`, `week`, `count`, `rank`, `teams`) carry a `sleeper_` prefix so they do not clash with the user's own properties or their types. List properties are YAML lists so Bases treats them as lists. `<folder>` is the notes folder setting, `Sleeper` by default. The properties below are the ones the plugin owns.
+Every generated note carries `sleeper_type` and `sleeper_id`. Property names use snake\_case. Generic names that users are likely to have already (`league`, `season`, `week`, `count`, `rank`, `teams`, `position`) carry a `sleeper_` prefix so they do not clash with the user's own properties or their types. List properties are YAML lists so Bases treats them as lists. `<folder>` is the notes folder setting, `Sleeper` by default. The properties below are the ones the plugin owns.
 
 | Note type | Default path | Owned properties |
 | --- | --- | --- |
 | League | `<folder>/<season>/<league>/<league>.md` | `sleeper_type: league`, `sleeper_id`, `league_name`, `sleeper_season`, `scoring`, `roster_slots`, `sleeper_teams` (count), `my_team` (link) |
 | Team | `<folder>/<season>/<league>/Teams/<team>.md` | `sleeper_type: team`, `sleeper_id`, `sleeper_league` (link), `sleeper_season`, `team_name`, `manager`, `wins`, `losses`, `ties`, `points_for`, `points_against`, `sleeper_rank` |
-| Player | `<folder>/Players/<name>.md` | `sleeper_type: player`, `sleeper_id`, `position`, `nfl_team`, `injury_status`, `rostered_by` (list of links), `sleeper_leagues` (list of links) |
+| Player | `<folder>/Players/<name>.md` | `sleeper_type: player`, `sleeper_id`, `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by` (list of links), `sleeper_leagues` (list of links) |
 | Matchup | `<folder>/<season>/<league>/Matchups/W<nn>.md` | `sleeper_type: matchup`, `sleeper_id`, `sleeper_league` (link), `sleeper_season`, `sleeper_week`, `pairings` (number of games) |
 | Transactions | `<folder>/<season>/<league>/Transactions.md` | `sleeper_type: transactions`, `sleeper_id`, `sleeper_league` (link), `sleeper_season`, `sleeper_count` (number of entries) |
 
@@ -241,7 +242,7 @@ A newly synced player note looks like this. The example is illustrative: real ID
 ---
 sleeper_type: player
 sleeper_id: "4046"
-position: QB
+sleeper_position: QB
 nfl_team: KC
 injury_status:
 rostered_by:

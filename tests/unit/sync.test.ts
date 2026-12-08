@@ -93,7 +93,7 @@ describe("a full sync", () => {
     assert.match(team, /- QB: \[\[Patrick Mahomes\|Patrick Mahomes\]\]/);
     // A player the database doesn't know still gets a note, named by ID.
     assert.match(team, /### Reserve\n\n- \[\[Player 1234\|Player 1234\]\]/);
-    assert.equal(vault.frontmatter("Sleeper/Players/Player 1234.md")?.position, null);
+    assert.equal(vault.frontmatter("Sleeper/Players/Player 1234.md")?.sleeper_position, null);
     // The user's team in the recorded league.
     const rec = vault.frontmatter("Sleeper/2027/Test Dynasty League/Test Dynasty League.md");
     assert.equal(rec?.my_team, "[[test_manager|test_manager]]");
