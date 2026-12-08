@@ -1,6 +1,6 @@
 {
   "name": "fantasy-notes-for-sleeper",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Sync a Sleeper fantasy football league into Obsidian notes and a Bases file",
   "scripts": {
