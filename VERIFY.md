@@ -120,3 +120,13 @@ Manual checks done for this audit (desktop vault synced against the test league,
 - [ ] A transaction with a draft pick of a team whose name ends in s reads "… Heroes' pick" (unit-tested; the test league has no transactions yet).
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with a fresh base and this build. `link(file.path, team_name)` was checked only on 1.15.1; `file.asLink(team_name)` showed an empty column there, so the base uses `link()`.
+
+## 0.1.1 release test pass
+
+Run on 2026-12-08 for 0.1.1 (RELEASE.md's "Full test pass"): `main` at the merge of the 0.1.1 fixes, plus the version bump.
+
+1. **Automated:** `npm run lint` (no warnings), `npm run build`, `npm run test:coverage` (199 pass; lines 95.6, branches 98.5, functions 100) and `npm run test:zones` pass.
+2. **Live API:** `npm run test:live` passes (208).
+3. **Desktop:** the "0.1.1 polish" checks above with this build, and a sync against the test league that changed no file.
+4. **Android emulator and iPhone:** not rerun. The changes since 0.1.0 are a base formula, a settings hint and transaction text; mobile was checked for 0.1.0.
+5. **Release notes:** `CHANGELOG.md` has a 0.1.1 section.
