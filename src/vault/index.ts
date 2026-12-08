@@ -7,7 +7,7 @@
 import type { App, TFile } from "obsidian";
 import type { NoteType } from "./paths";
 
-export const NOTE_TYPES: readonly NoteType[] = ["league", "team", "player", "matchup", "transactions"];
+export const NOTE_TYPES: readonly NoteType[] = ["league", "team", "player", "matchup", "transactions", "draft"];
 
 export interface Duplicate {
   type: NoteType;

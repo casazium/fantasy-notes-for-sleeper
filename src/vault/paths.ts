@@ -3,7 +3,7 @@
  * are never renamed or moved: these names are used only when a note is created.
  */
 
-export type NoteType = "league" | "team" | "player" | "matchup" | "transactions";
+export type NoteType = "league" | "team" | "player" | "matchup" | "transactions" | "draft";
 
 /**
  * A name made safe for a file or folder: the characters the file systems reject (`\ / : * ? " < > |`)

@@ -130,3 +130,12 @@ Run on 2026-12-08 for 0.1.1 (RELEASE.md's "Full test pass"): `main` at the merge
 3. **Desktop:** the "0.1.1 polish" checks above with this build, and a sync against the test league that changed no file.
 4. **Android emulator and iPhone:** not rerun. The changes since 0.1.0 are a base formula, a settings hint and transaction text; mobile was checked for 0.1.0.
 5. **Release notes:** `CHANGELOG.md` has a 0.1.1 section.
+
+## Milestone D2: draft notes (0.2)
+
+Desktop test vault, Obsidian 1.15.1, on 2026-12-08, with this branch's build (quit and reopened Obsidian after copying it):
+
+- **First sync after the update:** 1 created (the test league's `Draft.md`), 230 updated (every drafted player note gains its draft line), 12 unchanged, no errors. The note shows "Snake draft, 10 teams, 23 rounds. Complete." and 23 round tables with team and player links; `sleeper_count` is 230.
+- **Player notes:** the first pick's note reads "Drafted 1.01 (1 overall) by Team 2 in <league> 2027 Draft", linking the team and the draft note.
+- **Second sync:** 0 created, 0 updated, 243 unchanged.
+- Not checked live: a draft in progress, an auction, keepers, a league with two drafts. Unit tests cover them with `built/` fixtures.

@@ -50,7 +50,7 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sleeper/drafts.ts` | 0.2: which drafts get a note and their names, pick labels, picking team and player, auction price, and future pick ownership (pure) |
 | `src/sleeper/playerCache.ts` | The player database trimmed to five fields, in `players.json` in the plugin's folder, fetched at most once a day |
 | `src/sync/syncEngine.ts` | One sync run (fetch, index, decide, resolve every file, render and write), its notice and the lock |
-| `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`, `matchup.ts`, `transactions.ts`: pure renderers |
+| `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`, `matchup.ts`, `transactions.ts`, `draft.ts` (0.2): pure renderers |
 | `src/sync/weeks.ts` | Which matchup weeks and transaction rounds a sync fetches (pure) |
 | `src/sync/base.ts` | `Sleeper.base` content, `ensureBase` and `recreateBase` |
 | `src/sync/rollover.ts` | Season rollover: which tracked leagues to look for, their renewals by `previous_league_id`, and the tracked list after (pure) |
