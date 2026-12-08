@@ -19,3 +19,15 @@ The automated tests cover the API client, the derivation rules, the note writer 
 - [ ] On Obsidian 1.10.3 to 1.12, the same settings are drawn by `display()` and redraw after Check and the picker.
 
 Done on 2026-12-08 in Obsidian 1.15.1 (macOS): the first-run notice, an unknown username, Check, the picker (the test league listed under 2027), an invite link rejected, the test league found by its address and added, the settings redraw, and Sync now with zero counts and the last sync time. Not yet done: mobile, Obsidian before 1.13, the network-off case, and a second Sync now while one runs (the first finished too fast; the lock is unit-tested).
+
+## Milestone 5: leagues, teams, players and the base
+- [ ] **Sync now** with a tracked league creates `<folder>/<season>/<league>/<league>.md`, a note per team in `Teams/`, a note per rostered player in `<folder>/Players/`, and `<folder>/Sleeper.base`; the notice counts them as created.
+- [ ] The league note's standings table links every team note, in rank order; each team note links its league and every rostered player.
+- [ ] `Sleeper.base` opens with the Standings (grouped by league, by rank), Players (grouped by position) and Injuries (grouped by status) views.
+- [ ] A second **Sync now** reports every note unchanged and changes no file (compare modification times).
+- [ ] A property, a tag and text under **My notes** added to a team or player note are still there after a sync.
+- [ ] With two tracked leagues sharing a player, the player's note lists both teams and both leagues.
+- [ ] `players.json` is in the plugin's folder and `data.json` stays small; a sync within 24 hours of the last makes no request to `/players/nfl` (Network tab).
+- [ ] **Recreate base** keeps the old base as `Sleeper (old).base` and opens a fresh one.
+
+Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with the test league: the first sync created 1 league, 10 team and 230 player notes and the base (about 20 seconds); the standings link every team; all three base views show the notes (Injuries: 66 players, matching the notes with an injury status); a second sync reported 241 unchanged and changed no file. `players.json` is 885 KB, `data.json` 236 bytes. Obsidian's frontmatter writer drops the quotes around team IDs such as `…:1`; YAML still reads them as text. Not yet done: two leagues sharing a player (no second real league; covered by unit tests), **Recreate base** in Obsidian, mobile.

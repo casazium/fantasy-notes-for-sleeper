@@ -105,6 +105,9 @@ export class FakeVault {
         },
       },
       metadataCache: {
+        initialized: true,
+        on: () => ({}),
+        offref: () => {},
         getFileCache: (file: TFile) => {
           const f = this.files.get(file.path);
           return f ? { frontmatter: parseFrontmatter(f.content) } : null;
@@ -112,6 +115,11 @@ export class FakeVault {
         fileToLinktext: (file: TFile) => linktext(file),
       },
       fileManager: {
+        renameFile: async (file: TFile, to: string) => {
+          if (this.find(to)) throw new Error(`exists: ${to}`);
+          this.move(file.path, to);
+          this.writes.push(`rename ${to}`);
+        },
         processFrontMatter: async (file: TFile, fn: (fm: Record<string, unknown>) => void) => {
           const f = this.files.get(file.path);
           if (!f) throw new Error(`no file ${file.path}`);

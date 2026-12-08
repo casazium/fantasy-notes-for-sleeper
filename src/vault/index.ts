@@ -67,6 +67,12 @@ export class NoteIndex {
     this.markTaken(file.path);
   }
 
+  /** The IDs of every note of this type. */
+  ids(type: NoteType): string[] {
+    const prefix = key(type, "");
+    return [...this.byKey.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+  }
+
   duplicates(): Duplicate[] {
     return [...this.dupes.values()].sort((a, b) => a.kept.localeCompare(b.kept));
   }

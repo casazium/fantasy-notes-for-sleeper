@@ -2,7 +2,10 @@ import { Notice, Plugin } from "obsidian";
 import { LeaguePickerModal } from "./leaguePicker";
 import { FantasyNotesSettingTab } from "./settings";
 import { defaultSettings, formatSyncTime, readSettings, type Settings } from "./settingsData";
+import { errorText } from "./sleeper/account";
 import { SleeperClient } from "./sleeper/client";
+import { PlayerCache } from "./sleeper/playerCache";
+import { recreateBase } from "./sync/base";
 import { runSync, SyncLock, syncNotice } from "./sync/syncEngine";
 
 /** Obsidian's settings window. Not in the public API; if it's missing, the notice alone still says what to do. */
@@ -16,6 +19,7 @@ interface SettingWindow { open(): void; openTabById(id: string): unknown }
 export default class FantasyNotesPlugin extends Plugin {
   settings: Settings = defaultSettings();
   private client: SleeperClient | null = null;
+  private players: PlayerCache | null = null;
   private readonly lock = new SyncLock();
   private settingTab: FantasyNotesSettingTab | null = null;
   private statusEl: HTMLElement | null = null;
@@ -26,6 +30,7 @@ export default class FantasyNotesPlugin extends Plugin {
     this.addSettingTab(this.settingTab);
     this.addRibbonIcon("refresh-cw", "Sync Sleeper leagues", () => void this.syncNow());
     this.addCommand({ id: "sync-now", name: "Sync now", callback: () => void this.syncNow() });
+    this.addCommand({ id: "recreate-base", name: "Recreate base (keeps the old one as a copy)", callback: () => void this.recreateBase() });
     // The status bar exists only on desktop; on mobile the last sync time is in settings.
     this.statusEl = this.addStatusBarItem();
     this.showLastSync();
@@ -34,6 +39,19 @@ export default class FantasyNotesPlugin extends Plugin {
   /** The API client, made on first use. */
   sleeper(): SleeperClient {
     return (this.client ??= new SleeperClient());
+  }
+
+  /** The player database cache, kept in players.json in the plugin's folder, made on first use. */
+  private playerCache(): PlayerCache {
+    if (!this.players) {
+      const adapter = this.app.vault.adapter;
+      const path = `${this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`}/players.json`;
+      this.players = new PlayerCache({
+        read: async () => ((await adapter.exists(path)) ? adapter.read(path) : null),
+        write: (text) => adapter.write(path, text),
+      });
+    }
+    return this.players;
   }
 
   async saveSettings(): Promise<void> {
@@ -66,7 +84,8 @@ export default class FantasyNotesPlugin extends Plugin {
       this.statusEl?.setText("Sleeper: syncing…");
       const progress = new Notice("Syncing Sleeper leagues…", 0);
       try {
-        const result = await runSync(this.sleeper(), this.settings.leagues);
+        const s = this.settings;
+        const result = await runSync({ client: this.sleeper(), app: this.app, players: this.playerCache(), folder: s.folder, userId: s.userId, leagues: s.leagues });
         this.settings.lastSync = Date.now();
         await this.saveSettings();
         progress.hide();
@@ -79,6 +98,16 @@ export default class FantasyNotesPlugin extends Plugin {
       }
     });
     if (!ran) new Notice("Sync already running.");
+  }
+
+  private async recreateBase(): Promise<void> {
+    try {
+      const { file, kept } = await recreateBase(this.app, this.settings.folder);
+      await this.app.workspace.getLeaf(false).openFile(file);
+      new Notice(`Wrote a fresh ${file.path}.${kept ? ` The old one is now ${kept}.` : ""}`);
+    } catch (e) {
+      new Notice(`Couldn't recreate the base: ${errorText(e)}`);
+    }
   }
 
   private showLastSync(): void {

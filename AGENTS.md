@@ -47,9 +47,11 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sleeper/types.ts` | API response types, every field optional |
 | `src/sleeper/account.ts` | Check a username, list the picker's seasons, look up a league by ID or link |
 | `src/sleeper/nflTeams.ts`, `derive.ts`, `seasons.ts` | Team names, the rules in "Deriving values from the API", and league status and weeks to sync (pure) |
-| `src/sleeper/playerCache.ts` *planned, milestone 5* | Trimmed player database with the 24-hour limit |
-| `src/sync/syncEngine.ts` | One sync run, its notice and the lock. Milestone 3 fetches the leagues and writes no notes |
-| `src/sync/` *planned, milestones 5 to 7* | `rollover.ts` (pure), `render/` (one pure renderer per note type), `base.ts` |
+| `src/sleeper/playerCache.ts` | The player database trimmed to five fields, in `players.json` in the plugin's folder, fetched at most once a day |
+| `src/sync/syncEngine.ts` | One sync run (fetch, index, decide, resolve every file, render and write), its notice and the lock |
+| `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`: pure renderers; matchup and transactions in milestone 6 |
+| `src/sync/base.ts` | `Sleeper.base` content, `ensureBase` and `recreateBase` |
+| `src/sync/rollover.ts` *planned, milestone 7* | Follow `previous_league_id` into a new season (pure) |
 | `src/vault/index.ts` | (`sleeper_type`, `sleeper_id`) to file from every note's frontmatter, duplicates (oldest wins), taken paths, `waitForMetadata` |
 | `src/vault/noteWriter.ts` | `resolveNote` (find or create with the skeleton) and `writeNote` (body, then owned properties, each only if changed) |
 | `src/vault/sections.ts`, `paths.ts`, `links.ts` | The generated region and skeleton; file and folder names; property and body links (pure apart from the two Obsidian link calls) |

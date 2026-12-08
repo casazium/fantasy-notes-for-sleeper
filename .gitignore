@@ -10,6 +10,8 @@ listing/
 # Local Claude Code settings (holds the Sleeper test account); the repo is public
 .claude/settings.local.json
 
-# Test vault: keep the notes and the list of enabled plugins, not the build or Obsidian's own state
+# Test vault: keep the README and the list of enabled plugins, not the build, Obsidian's own state
+# or the notes a sync writes (they hold the real test league's names; the repo is public)
 test-vault/.obsidian/*
 !test-vault/.obsidian/community-plugins.json
+test-vault/Sleeper/
