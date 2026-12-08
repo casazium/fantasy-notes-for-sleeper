@@ -6,7 +6,7 @@ import type { App } from "obsidian";
 import type { TrackedLeague } from "../settingsData";
 import { errorText } from "../sleeper/account";
 import type { SleeperClient } from "../sleeper/client";
-import { draftOrder, startedDrafts, type StartedDraft } from "../sleeper/drafts";
+import { draftOrder, futurePicks, seasonDraftStarted, startedDrafts, type PickHolding, type StartedDraft } from "../sleeper/drafts";
 import { rosteredPlayers } from "../sleeper/derive";
 import type { PlayerCache } from "../sleeper/playerCache";
 import { seasonNumber, weeksToSync } from "../sleeper/seasons";
@@ -185,27 +185,29 @@ async function fetchGameData(client: SleeperClient, m: LeagueModel, weeks: reado
   return { matchups, transactions };
 }
 
-/** A league's started drafts and their picks in order (null for a draft whose picks failed). */
+/** A league's started drafts and their picks in order (null for a draft whose picks failed), and its traded picks. */
 interface LeagueDrafts {
   drafts: { started: StartedDraft; picks: DraftSelection[] | null }[];
   /** The drafts list and every started draft's picks arrived. */
   complete: boolean;
+  /** The league's future picks and their owners, or null if the drafts list or traded picks failed. */
+  futurePicks: PickHolding[] | null;
 }
 
-/** The league's drafts list, then the picks of each draft that has started. */
-async function fetchDrafts(client: SleeperClient, leagueId: string, label: string, errors: string[]): Promise<LeagueDrafts> {
-  let started: StartedDraft[];
-  try {
-    started = startedDrafts(await client.getDrafts(leagueId));
-  } catch (e) {
-    errors.push(`${label}: drafts: ${errorText(e)}`);
-    return { drafts: [], complete: false };
-  }
+/** The league's drafts list, then the picks of each draft that has started; and its traded picks. */
+async function fetchDrafts(client: SleeperClient, league: League, leagueId: string, rosterIds: number[], label: string, errors: string[]): Promise<LeagueDrafts> {
+  const [list, traded] = await Promise.all([
+    client.getDrafts(leagueId).catch((e: unknown) => { errors.push(`${label}: drafts: ${errorText(e)}`); return null; }),
+    client.getTradedPicks(leagueId).catch((e: unknown) => { errors.push(`${label}: traded picks: ${errorText(e)}`); return null; }),
+  ]);
+  if (!list) return { drafts: [], complete: false, futurePicks: null };
+  const started = startedDrafts(list);
+  const future = traded ? futurePicks(league, rosterIds, traded, seasonDraftStarted(list, league.season)) : null;
   const drafts = await Promise.all(started.map((s) => client.getDraftPicks(s.id).then(
     (list) => ({ started: s, picks: draftOrder(list) }),
     (e) => { errors.push(`${label}: ${s.noteName.toLowerCase()} picks: ${errorText(e)}`); return { started: s, picks: null }; },
   )));
-  return { drafts, complete: drafts.every((d) => d.picks !== null) };
+  return { drafts, complete: drafts.every((d) => d.picks !== null), futurePicks: future };
 }
 
 interface Job {
@@ -255,7 +257,7 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
     result.info.push("Matchup and transaction notes were not updated, because the season and week didn't arrive.");
   }
   // In the same order as `models`.
-  const drafts = await Promise.all(fetched.map((f, i) => fetchDrafts(ctx.client, models[i].id, seasonLabel(f.tracked), result.errors)));
+  const drafts = await Promise.all(fetched.map((f, i) => fetchDrafts(ctx.client, f.league, models[i].id, models[i].teams.map((t) => t.rosterId), seasonLabel(f.tracked), result.errors)));
   const draftsArrived = drafts.every((d) => d.complete);
 
   const jobs: Job[] = [];
@@ -288,9 +290,15 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
   }
   if (players) {
     const db = players;
-    for (const m of models) {
+    for (const [i, m] of models.entries()) {
+      // Team notes show the league's future picks, so they wait for its drafts list and traded picks.
+      const picks = drafts[i].futurePicks;
+      if (!picks) {
+        result.info.push(`${m.name}: team notes were not updated, because its draft picks didn't arrive.`);
+        continue;
+      }
       const folder = noteFolder("team", ctx.folder, folders.get(m.id) ?? ctx.folder);
-      for (const t of m.teams) await resolve({ type: "team", id: t.ref.id, folder, name: t.name }, (links) => renderTeam(m, t, db, links));
+      for (const t of m.teams) await resolve({ type: "team", id: t.ref.id, folder, name: t.name }, (links) => renderTeam(m, t, db, links, picks));
     }
     const drafted = new Map<string, PlayerDraftPick[]>();
     for (const [i, m] of models.entries()) {

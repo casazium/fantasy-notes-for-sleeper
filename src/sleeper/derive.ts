@@ -188,12 +188,15 @@ export function budgetTransfers(tx: Transaction): { sender: number; receiver: nu
 }
 
 /**
- * `<season> round <n> (<original team>'s pick)`, the original team named by `teamOf(roster_id)`. A
- * name ending in s takes only an apostrophe: "Hail Mary Heroes' pick".
+ * `<season> round <n> (<original team>'s pick)`, the original team named by `teamOf(roster_id)` and
+ * written by `show` (a link to its note, say). A name ending in s takes only an apostrophe:
+ * "Hail Mary Heroes' pick".
  */
-export function draftPickLabel(pick: DraftPick, teamOf: (rosterId: number) => string): string {
-  const original = typeof pick.roster_id === "number" ? teamOf(pick.roster_id) : "unknown team";
-  return `${pick.season ?? "?"} round ${pick.round ?? "?"} (${possessive(original)} pick)`;
+export function draftPickLabel(pick: DraftPick, teamOf: (rosterId: number) => string, show: (rosterId: number, name: string) => string = (_, name) => name): string {
+  const head = `${pick.season ?? "?"} round ${pick.round ?? "?"}`;
+  if (typeof pick.roster_id !== "number") return `${head} (unknown team's pick)`;
+  const name = teamOf(pick.roster_id);
+  return `${head} (${show(pick.roster_id, name)}${possessive(name).slice(name.length)} pick)`;
 }
 
 /** `name's`, or `name'` for a name ending in s or S. */

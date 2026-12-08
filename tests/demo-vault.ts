@@ -119,6 +119,7 @@ const routes: Record<string, FakeResponse> = {
   "/players/nfl": ok(players),
   // A draft note for the demo league arrives with the 0.2 screenshots.
   [`/league/${LEAGUE}/drafts`]: ok([]),
+  [`/league/${LEAGUE}/traded_picks`]: ok([]),
 };
 for (let w = 1; w <= 18; w++) {
   routes[`/league/${LEAGUE}/matchups/${w}`] = ok(matchups[w] ?? []);

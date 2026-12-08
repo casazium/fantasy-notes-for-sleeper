@@ -65,7 +65,7 @@ function entry(tx: Transaction, team: (r: number) => string, player: (id: string
   for (const r of rosters) {
     const gets = [
       ...adds.filter(([, to]) => to === r).map(([id]) => player(id)),
-      ...picks.filter((p) => p.owner_id === r).map((p) => draftPickLabel(p, name)),
+      ...picks.filter((p) => p.owner_id === r).map((p) => draftPickLabel(p, name, team)),
       ...budget.filter((b) => b.receiver === r).map((b) => `$${b.amount} FAAB`),
     ];
     // In a trade, a player one team drops is usually one another team adds; only list true drops.

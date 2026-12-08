@@ -47,6 +47,8 @@ function routes(over: Record<string, FakeResponse> = {}): Record<string, FakeRes
     [`/league/${L}/drafts`]: ok(fixture("recorded/drafts.json")),
     [`/draft/${LD}/picks`]: ok(fixture("recorded/picks.json")),
     [`/league/${B}/drafts`]: ok(fixture("built/drafts.json")),
+    [`/league/${L}/traded_picks`]: ok(fixture("recorded/traded-picks.json")),
+    [`/league/${B}/traded_picks`]: ok(fixture("built/traded-picks.json")),
     [`/draft/${BD}/picks`]: ok(fixture("built/picks.json")),
     ...gameRoutes(),
     ...over,
@@ -360,6 +362,7 @@ describe("season rollover", () => {
     [`/league/${N}/rosters`]: ok(fixture("built/rosters.json")),
     [`/league/${N}/transactions/1`]: ok([]),
     [`/league/${N}/drafts`]: ok([]),
+    [`/league/${N}/traded_picks`]: ok([]),
     ...over,
   });
 
@@ -518,4 +521,37 @@ describe("draft notes (0.2)", () => {
     assert.match(text, /My intro\.\n/);
     assert.match(text, /Reached for the QB\.\n/);
   });
+
+  it("team notes list future picks: every round for a dynasty league, only traded picks otherwise (0.2)", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    const r = await sync();
+    assert.deepEqual(r.errors, []);
+    const dynastyTeam = notesOf(vault, "team").find((p) => vault.frontmatter(p)?.sleeper_id === `${L}:1`) as string;
+    assert.match(vault.text(dynastyTeam), /### Draft picks\n\n- 2028: round 1, round 2, round 3\n- 2029: round 1, round 2, round 3\n- 2030: round 1, round 2, round 3\n/);
+    const bravo = notesOf(vault, "team").find((p) => vault.frontmatter(p)?.sleeper_id === `${B}:2`) as string;
+    assert.match(vault.text(bravo), /### Draft picks\n\n- 2027: round 1 \(\[\[Sleeper\/2026\/Built Test League\/Teams\/Team 3\|Team 3\]\]'s pick\)\n\nTraded away: 2031 round 1 to \[\[Sleeper\/2026\/Built Test League\/Teams\/Team 3\|Team 3\]\]\.\n/);
+    // A league that isn't dynasty lists only traded picks: each built team traded at least one.
+    const four = notesOf(vault, "team").find((p) => vault.frontmatter(p)?.sleeper_id === `${B}:4`) as string;
+    assert.match(vault.text(four), /### Draft picks\n\n- 2028: round 2 \(/);
+    const three = notesOf(vault, "team").find((p) => vault.frontmatter(p)?.sleeper_id === `${B}:3`) as string;
+    assert.match(vault.text(three), /### Draft picks\n\n- 2031: round 1 \([^\n]*bravo_mgr\]\]'s pick\)\n\nTraded away: 2027 round 1 to [^\n]*bravo_mgr\]\]\.\n/);
+    // The transaction log links the original team of a traded pick.
+    assert.match(vault.text("Sleeper/2026/Built Test League/Transactions.md"), /2027 round 1 \(\[\[Sleeper\/2026\/Built Test League\/Teams\/Team 3\|Team 3\]\]'s pick\)/);
+  });
+
+  it("if a league's traded picks fail, its team notes wait and the notice says why (0.2)", async () => {
+    const { vault, sync } = setup();
+    serve(routes());
+    await sync();
+    const teams = new Map(notesOf(vault, "team").map((p) => [p, vault.text(p)]));
+    serve(routes({ [`/league/${B}/traded_picks`]: { status: 500, json: null }, [`/league/${B}/rosters`]: ok(fixture<Roster[]>("built/rosters.json").map((x) => ({ ...x, settings: { ...x.settings, wins: 0 } }))) }));
+    const r = await sync();
+    assert.ok(r.errors.includes("Built Test League (2026): traded picks: Sleeper answered with an error (500). Try again later."), r.errors.join("\n"));
+    assert.ok(r.info.includes("Built Test League: team notes were not updated, because its draft picks didn't arrive."), r.info.join("\n"));
+    for (const [p, text] of teams) if (p.includes("2026/")) assert.equal(vault.text(p), text, p);
+    // The other league's team notes still sync.
+    assert.ok(notesOf(vault, "team").some((p) => p.includes("2027/")));
+  });
+
 });
