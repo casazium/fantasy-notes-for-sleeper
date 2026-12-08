@@ -1,0 +1,32 @@
+[
+ {
+  "draft_id": "1200000000000000202",
+  "league_id": "1200000000000000001",
+  "season": "2027",
+  "type": "linear",
+  "status": "pre_draft",
+  "created": 1798000000000,
+  "settings": {
+   "rounds": 2,
+   "teams": 4
+  },
+  "metadata": {
+   "name": "Built Test League"
+  }
+ },
+ {
+  "draft_id": "1200000000000000201",
+  "league_id": "1200000000000000001",
+  "season": "2026",
+  "type": "auction",
+  "status": "drafting",
+  "created": 1782000000000,
+  "settings": {
+   "rounds": 3,
+   "teams": 4
+  },
+  "metadata": {
+   "name": "Built Test League"
+  }
+ }
+]

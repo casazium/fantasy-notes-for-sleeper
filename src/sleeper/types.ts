@@ -28,8 +28,16 @@ export interface League {
   previous_league_id?: string | null;
   roster_positions?: string[] | null;
   scoring_settings?: { rec?: number | null } | null;
-  /** `playoff_week_start` and `playoff_teams` are undocumented (*). */
-  settings?: { playoff_week_start?: number | null; playoff_teams?: number | null } | null;
+  /**
+   * All undocumented (*): `playoff_week_start` and `playoff_teams`; `type` (2 is dynasty) and
+   * `draft_rounds` (rounds in future drafts), used for future picks.
+   */
+  settings?: {
+    playoff_week_start?: number | null;
+    playoff_teams?: number | null;
+    type?: number | null;
+    draft_rounds?: number | null;
+  } | null;
 }
 
 export interface RosterSettings {
@@ -70,6 +78,10 @@ export interface Matchup {
   starters?: string[] | null;
 }
 
+/**
+ * A pick as a tradeable asset: in a transaction's `draft_picks` and in `GET /league/{league_id}/traded_picks`.
+ * `roster_id`, `previous_owner_id` and `owner_id` are all roster IDs.
+ */
 export interface DraftPick {
   season?: string;
   round?: number;
@@ -105,4 +117,34 @@ export interface Player {
   position?: string | null;
   team?: string | null;
   injury_status?: string | null;
+}
+
+/** Each entry of `GET /league/{league_id}/drafts`, most recent first. */
+export interface Draft {
+  draft_id?: string;
+  season?: string;
+  /** `snake`, `linear` or `auction`. */
+  type?: string;
+  /** `pre_draft`, `drafting` or `complete`. */
+  status?: string;
+  created?: number;
+  settings?: { rounds?: number | null; teams?: number | null } | null;
+}
+
+/** One entry of `GET /draft/{draft_id}/picks`: a player chosen in a draft. */
+export interface DraftSelection {
+  player_id?: string;
+  /** The roster that made the pick. A string in Sleeper's docs, a number in live responses. */
+  roster_id?: number | string | null;
+  round?: number;
+  draft_slot?: number;
+  pick_no?: number;
+  is_keeper?: boolean | null;
+  /** `amount` is the auction price, undocumented (*). */
+  metadata?: {
+    first_name?: string | null;
+    last_name?: string | null;
+    position?: string | null;
+    amount?: number | string | null;
+  } | null;
 }

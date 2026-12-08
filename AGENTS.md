@@ -47,6 +47,7 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sleeper/types.ts` | API response types, every field optional |
 | `src/sleeper/account.ts` | Check a username, list the picker's seasons, look up a league by ID or link |
 | `src/sleeper/nflTeams.ts`, `derive.ts`, `seasons.ts` | Team names, the rules in "Deriving values from the API", and league status and weeks to sync (pure) |
+| `src/sleeper/drafts.ts` | 0.2: which drafts get a note and their names, pick labels, picking team and player, auction price, and future pick ownership (pure) |
 | `src/sleeper/playerCache.ts` | The player database trimmed to five fields, in `players.json` in the plugin's folder, fetched at most once a day |
 | `src/sync/syncEngine.ts` | One sync run (fetch, index, decide, resolve every file, render and write), its notice and the lock |
 | `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`, `matchup.ts`, `transactions.ts`: pure renderers |
@@ -87,6 +88,14 @@ Found on 2026-12-08 (milestone 6), with the test league (10 teams, `playoff_week
 - **`state.week`** was 14 on Tuesday 8 December while `display_week` was 13: `week` moves to the next week early in the week, before that week's games. The current week's matchup note therefore exists before its games are played, as PROPOSAL.md's test list expects. The plugin uses only `week`.
 - **Transaction rounds** 0, 1 and 2 return 200 with an empty list for a league without transactions.
 - **Not yet observable:** what `state.week` and `season_type` do in the NFL postseason (January), which round holds offseason transactions, and the `waiver` and `commissioner` types (the test league has no transactions until its 2027 season, and the test account has no 2026 league). `npm run test:live` logs all of these for the test league and every league the test user has in `league_season`; run it in January and after a real league's first waiver run, and record the results here. Until then the plugin fetches round 1 for a league that hasn't started, and unit tests use the hand-made `built/transactions-3.json`.
+
+Found on 2026-12-08 (milestone D1, PROPOSAL.md v4.5), with the test league:
+
+- `GET /league/{league_id}/drafts` lists its one draft: snake, `complete`, 23 rounds, 10 teams, with every documented field. The list entry has `draft_order` but not `slot_to_roster_id` (only `GET /draft/{draft_id}` has that); the plugin uses neither.
+- `GET /draft/{draft_id}/picks` returns all 230 picks with every documented field. **`roster_id` is a number**, though Sleeper's docs show a string; the plugin accepts both. `picked_by` is `""` for teams without an owner. No pick has `metadata.amount` (not an auction).
+- `GET /league/{league_id}/traded_picks` is an empty list for a league with no trades.
+- League `settings.type` is 2 and `settings.draft_rounds` is 3 for this dynasty league; both undocumented. Future picks therefore cover 2028 to 2030 (the 2027 draft is done).
+- **Not yet observable:** whether a renewed dynasty league lists its rookie draft before that draft starts (the test account has no renewed league), and a real auction draft or traded future pick. Unit tests use the hand-made `built/drafts.json`, `built/picks.json` and `built/traded-picks.json`; `npm run test:live` logs the drafts of every league the test user has in `league_season`.
 
 Rollover (milestone 7): a renewed league is found through the user's leagues list for `league_season`, which leaves a league out until its draft is done (see 2026-12-08 above). So a renewed dynasty league is followed only once its new season's draft (often a rookie draft) has run; until then the old season stays tracked, as PROPOSAL.md's "Lifecycle" says. Not yet seen live: the test account has no league that has been renewed.
 
