@@ -8,6 +8,8 @@ describe("Sleeper.base", () => {
     for (const view of ["Standings", "Players", "Injuries"]) assert.match(BASE_FILE, new RegExp(`name: ${view}\\n`));
     assert.match(BASE_FILE, /'sleeper_type == "team"'[\s\S]*property: sleeper_league[\s\S]*property: sleeper_rank\n {8}direction: ASC/);
     assert.match(BASE_FILE, /'!injury_status.isEmpty\(\)'[\s\S]*property: injury_status/);
+    assert.match(BASE_FILE, /formulas:\n {2}team: link\(file\.path, team_name\)\n/, "Standings links each team to its note");
+    assert.match(BASE_FILE, /name: Standings\n[\s\S]*?order:\n {6}- formula\.team\n/);
     assert.doesNotMatch(BASE_FILE, /file\.folder|inFolder/);
     assert.doesNotMatch(BASE_FILE, /\t/);
   });

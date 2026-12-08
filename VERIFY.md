@@ -112,3 +112,11 @@ Manual checks done for this audit (desktop vault synced against the test league,
 - **Rename, move and user data:** a team note was given `league` and `season` properties, a tag, text under **My notes** and a wrong `sleeper_rank`, then moved and renamed to `Rivals/Rival team.md` outside Obsidian. The next sync made no new team note, fixed the rank, kept the user's properties, tag and text, and pointed the league note's and 23 player notes' links at the new name. Moving it back relinked them again.
 - **Recreate base:** with an edited base, the command kept it as `Sleeper (old).base` and wrote a fresh `Sleeper.base` matching the plugin's own; a later sync changed no file, including a second edit to the base.
 - **Network off (Android):** with Wi-Fi and mobile data off, Sync now showed one notice that stayed until dismissed, listing four errors and saying player notes were not updated; no file changed.
+
+## 0.1.1 polish
+
+- [x] The base's Standings view shows each team's name as a link that opens its team note.
+- [x] With the username checked and no leagues, settings says "No leagues yet. Choose the leagues to sync."
+- [ ] A transaction with a draft pick of a team whose name ends in s reads "… Heroes' pick" (unit-tested; the test league has no transactions yet).
+
+Done on 2026-12-08 in Obsidian 1.15.1 (macOS) with a fresh base and this build. `link(file.path, team_name)` was checked only on 1.15.1; `file.asLink(team_name)` showed an empty column there, so the base uses `link()`.

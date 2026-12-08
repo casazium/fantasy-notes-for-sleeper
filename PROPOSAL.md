@@ -102,7 +102,7 @@ Sleeper does not provide several values directly. They are computed as follows.
 - **Position:** `position` as given, in the `sleeper_position` property; if missing, the property is empty and the body leaves it out.
 - **Roster sections:** Starters are `starters` in slot order, with `"0"` shown as an empty slot. Reserve is `reserve`, Taxi is `taxi`, and Bench is every other player in `players`. Players in all four sections count as rostered.
 - **Matchup pairings:** rosters with the same `matchup_id` play each other. A roster with a null `matchup_id` is listed as "No game" (a bye, or out of the playoffs). Playoff brackets are post-MVP.
-- **Transactions:** only entries with `status: complete`. Dates come from `created` (milliseconds) converted to US Eastern time (`America/New_York`), written `YYYY-MM-DD`, so every device writes the same date. FAAB is `settings.waiver_bid` for waiver claims and `waiver_budget` for FAAB traded between teams. Players without a note are written as plain text, not links. Draft picks are written as `<season> round <n> (<original team>'s pick)`. Which round holds offseason transactions is confirmed with a live test in milestone 6 and recorded in AGENTS.md.
+- **Transactions:** only entries with `status: complete`. Dates come from `created` (milliseconds) converted to US Eastern time (`America/New_York`), written `YYYY-MM-DD`, so every device writes the same date. FAAB is `settings.waiver_bid` for waiver claims and `waiver_budget` for FAAB traded between teams. Players without a note are written as plain text, not links. Draft picks are written as `<season> round <n> (<original team>'s pick)`, with only an apostrophe after a name ending in s (`Hail Mary Heroes' pick`). Which round holds offseason transactions is confirmed with a live test in milestone 6 and recorded in AGENTS.md.
 
 ## Base views
 
@@ -110,7 +110,7 @@ Sleeper does not provide several values directly. They are computed as follows.
 
 | View | Filter | Columns | Group by | Sort |
 | --- | --- | --- | --- | --- |
-| Standings | `sleeper_type` is `team` | `team_name`, `manager`, `wins`, `losses`, `ties`, `points_for`, `points_against`, `sleeper_rank` | `sleeper_league` | `sleeper_rank` ascending |
+| Standings | `sleeper_type` is `team` | `team_name` as a link to the team note (a formula, `link(file.path, team_name)`), `manager`, `wins`, `losses`, `ties`, `points_for`, `points_against`, `sleeper_rank` | `sleeper_league` | `sleeper_rank` ascending |
 | Players | `sleeper_type` is `player` and `rostered_by` is not empty | `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by` | `sleeper_position` | file name |
 | Injuries | `sleeper_type` is `player`, `rostered_by` is not empty, `injury_status` is not empty | `sleeper_position`, `nfl_team`, `injury_status`, `rostered_by` | `injury_status` | file name |
 

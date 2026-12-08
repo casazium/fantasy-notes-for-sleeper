@@ -246,6 +246,8 @@ describe("transactions", () => {
     const team = (id: number) => teamName(byId(id), users);
     assert.equal(draftPickLabel(txs[0].draft_picks?.[0] ?? {}, team), "2027 round 1 (Team 3's pick)");
     assert.equal(draftPickLabel({}, team), "? round ? (unknown team's pick)");
+    assert.equal(draftPickLabel({ season: "2027", round: 2, roster_id: 1 }, () => "Hail Mary Heroes"), "2027 round 2 (Hail Mary Heroes' pick)");
+    assert.equal(draftPickLabel({ season: "2027", round: 2, roster_id: 1 }, () => "THE BOSS"), "2027 round 2 (THE BOSS' pick)");
   });
 });
 
