@@ -1,4 +1,4 @@
-# Fantasy Notes for Sleeper: Plugin Proposal (v4.4)
+# Fantasy Notes for Sleeper: Plugin Proposal (v4.5)
 
 Dec 7, 2026 · @Bob · Casazium
 
@@ -14,6 +14,7 @@ It is the third Casazium plugin, after Forecast Journal and Tasklines, and follo
 
 ### Revision history
 
+- **v4.5** (after 0.1.1): version 0.2 adds draft notes, the first post-MVP item; see "Version 0.2: draft notes". ADP is dropped from it because Sleeper's API has no ADP data.
 - **v4.4** (Dataview check in milestone 7): the player's position is the `sleeper_position` property, not `position`, because Dataview drops any frontmatter property named `position` (Obsidian once used that key internally).
 - **v4.3** (note writer in milestone 4): new file and folder names also drop `#`, `^`, `[` and `]`, because a file named with them can't be linked to; a new note's skeleton holds only `sleeper_type` and `sleeper_id`, and the writer adds the other owned properties straight after; when every name for a new note is taken, the last one is numbered.
 - **v4.2** (live responses in milestone 2): roster `fpts_against` and `fpts_against_decimal` and the manager's `metadata.team_name` marked optional, because real responses leave them out (before any scored game, and when no team name is set); `league_season` described correctly, with `league_create_season` noted; the player file is about 15 MB, not 5 MB; the test league already has its week 1 schedule.
@@ -37,6 +38,9 @@ The Sleeper API is free for non-commercial use, read-only and needs no token, so
 | Transactions | `GET /league/{league_id}/transactions/{round}` | `type`, `status`, `created`, `roster_ids`, `adds`, `drops`, `draft_picks`, `waiver_budget`, `settings.waiver_bid` |
 | Player database | `GET /players/nfl` | `first_name`, `last_name`, `position`, `team`, `injury_status` |
 | Season and week | `GET /state/nfl` | `season`, `league_season`, `week`, `season_type` |
+| League's drafts (0.2) | `GET /league/{league_id}/drafts` | `draft_id`, `season`, `type`, `status`, `created`, `settings.rounds`, `settings.teams` |
+| Draft picks (0.2) | `GET /draft/{draft_id}/picks` | `player_id`, `roster_id`, `round`, `draft_slot`, `pick_no`, `is_keeper`, `metadata.first_name`, `metadata.last_name`, `metadata.position`, `metadata.amount`\* |
+| Traded picks (0.2) | `GET /league/{league_id}/traded_picks` | `season`, `round`, `roster_id` (original team), `owner_id` (current team), `previous_owner_id` |
 
 \* Optional: either not in Sleeper's docs but seen in real responses (`co_owners`, `taxi`, the playoff settings), or in the docs but left out of real responses (`fpts_against` and `fpts_against_decimal` until the league has scored games, `metadata.team_name` when the manager has set none). A missing value means empty, 0 for points against, the display name for a team name, or, for the playoff settings, the fallback in "Seasons".
 
@@ -116,13 +120,88 @@ Sleeper does not provide several values directly. They are computed as follows.
 
 There is no transactions view: each league keeps its transactions in one note, so a view would show one row per season.
 
+## Version 0.2: draft notes
+
+Version 0.2 adds the first post-MVP item: a note for each draft, where each player was drafted, the future picks each team owns in dynasty leagues, and links from traded picks in the transaction log. Everything in the MVP rules above still holds: read-only, notes matched by ID, the plugin owns only its listed properties and marked region, and a note changes only when all its data arrived.
+
+**No ADP.** Sleeper's API has no average draft position, and the plugin calls no other API, so draft notes show where each player went, not how that compares with ADP.
+
+### Features
+
+| # | Feature | Acceptance criterion |
+| --- | --- | --- |
+| 10 | Draft notes: one note per draft of each tracked league, once the draft has started, with its type, rounds and status and a table of every pick | Every pick made is listed in order with its pick number, team and player; a sync during a draft adds the new picks; a complete draft's note is unchanged by later syncs |
+| 11 | Where a player was drafted: each player note lists the drafts in tracked leagues that picked them | A player drafted in two tracked leagues lists both picks; a player never drafted shows no draft line |
+| 12 | Future picks on team notes, for dynasty leagues: the picks each team owns for the seasons ahead, and which of its own it has traded away | A traded pick shows on the new owner's note with the original team named, and as traded away on the original team's note |
+| 13 | Traded picks in the transaction log link the original team's note | `2028 round 1 (Hail Mary Heroes' pick)` links Hail Mary Heroes' team note |
+
+### API notes
+
+- A league can have more than one draft (docs: "especially dynasty leagues"); `/league/{league_id}/drafts` lists them, most recent first. A renewed dynasty league has its own league ID and its own drafts (usually the rookie draft).
+- The docs show a pick's `roster_id` as a string; the live test league returns a number. Both are accepted.
+- `metadata.amount`\* is the auction price. It is not in the docs; it is shown only when present.
+- `settings.type`\* on the league (2 means dynasty) and `settings.draft_rounds`\* (rounds in future drafts) are not in the docs but are in live responses. Without them a league is treated as not dynasty, and its team notes show only traded picks.
+- `traded_picks` holds only picks that changed hands. A pick that is not listed belongs to its original team.
+- Milestone D1 records in AGENTS.md: the drafts list, picks and traded picks for the test league, and whether a renewed league lists its rookie draft before it starts.
+
+### Deriving values
+
+- **Which drafts get a note:** every draft in a tracked league's drafts list whose `status` is `drafting` or `complete`. A `pre_draft` draft has no picks yet and gets no note.
+- **Pick label:** `<round>.<nn>`, with `nn` the pick within the round (`pick_no` minus `(round - 1) × teams`, two digits), and the overall `pick_no`. For example, pick 13 in a 10-team draft is `2.03`.
+- **Picking team:** the pick's `roster_id`, named by the team-name rule. A pick with no `roster_id` is shown as `Team ?`.
+- **Player:** a link to the player note if one exists, otherwise plain text with the name from the player cache, falling back to the pick's `metadata.first_name` and `metadata.last_name`, then the `player_id`. Draft notes never create player notes: those are still only for rostered players.
+- **Keepers:** a pick with `is_keeper` true is marked `(keeper)`.
+- **Future seasons:** for a dynasty league, the three seasons after the league's season (Sleeper's usual trading window), plus any later season that appears in `traded_picks`. Rounds are 1 to `settings.draft_rounds`; without that setting, only traded picks are listed. If the league's own season's draft has not started, that season is included too.
+- **Who owns a future pick:** the `owner_id` of its entry in `traded_picks` (matched on `season`, `round` and `roster_id`), otherwise the original team.
+
+### Note formats
+
+| Note type | Default path | Owned properties |
+| --- | --- | --- |
+| Draft | `<folder>/<season>/<league>/Draft.md`; a league's second draft is `Draft 2.md`, and so on, numbered by `created` | `sleeper_type: draft`, `sleeper_id` (`<draft_id>`), `sleeper_league` (link), `sleeper_season`, `draft_type` (`snake`, `linear`, `auction` or as given), `draft_status`, `sleeper_rounds`, `sleeper_count` (picks made) |
+
+- **Draft note body:** one line with the type, teams, rounds and status, then a table per round: pick label, overall pick, team (link), player (link or text), position, and, for an auction, the price.
+- **Player note:** the generated region adds one line per pick, `Drafted <round>.<nn> (<pick_no> overall) by <team> in <draft note link>`, oldest season first. No new property.
+- **Team note:** for a dynasty league, the generated region adds a **Draft picks** section: by season, the rounds the team owns (`round 1, round 2 (Hail Mary Heroes' pick)`), then `Traded away:` its own picks now owned by others, with the new owner. Each team is linked. No new property.
+- **Base:** unchanged. A sync never changes an existing `Sleeper.base`.
+
+### Data each note needs (additions)
+
+| Note | Also needs |
+| --- | --- |
+| Draft | that draft's picks, the league's users and rosters, player cache |
+| Player | the drafts list and the picks of every started draft, in every tracked league |
+| Team (dynasty league) | the league's traded picks |
+| Transactions | nothing new: the original team is already known |
+
+A failed drafts request therefore leaves player notes unchanged for that sync, just as a failed rosters request does, and the notice names it.
+
+**Call count:** each sync adds, per league, one drafts list, one picks request per started draft, and one traded picks request for a dynasty league: usually 3 more calls a league.
+
+### Milestones
+
+Each on a feature branch with a pull request, ending with build, lint, tests and a summary, and stopping for review.
+
+- **D1. API and derivations.** Typed wrappers and types for the three endpoints, recorded fixtures from the test league (anonymised) and hand-made ones for an auction, keepers, a draft in progress and traded future picks, live checks, and the pure rules above in `src/sleeper/drafts.ts`. Checkpoint: `npm test` covers every rule in "Deriving values" above, and `npm run test:live` passes.
+- **D2. Draft notes and player lines** (features 10 and 11). Checkpoint: in the test vault, the test league's draft note lists all its picks, player notes say where they were drafted, and a second sync writes nothing.
+- **D3. Future picks and transaction links** (features 12 and 13), README, VERIFY.md and CHANGELOG. Checkpoint: hand-made traded picks show on both teams' notes; a transaction's traded pick links its original team. Then a 0.2.0 release through RELEASE.md.
+
+### Checklist (0.2)
+
+- [ ] A draft in progress gets its new picks on the next sync; a finished draft's note is not written again.
+- [ ] A drafted player who was later dropped appears in the draft note as plain text, and no player note is created for them.
+- [ ] A league with two drafts gets `Draft.md` and `Draft 2.md`, matched by `draft_id` after either is renamed.
+- [ ] If the drafts request fails, no player note changes, draft notes are unchanged, and the notice names the error.
+- [ ] A non-dynasty league's team notes show no Draft picks section unless a pick was traded.
+- [ ] A user's text and properties in draft notes survive a sync, like every other note.
+
 ## Post-MVP and non-goals
 
 These are deliberately left out of version 0.1 so the first release stays small.
 
 **Post-MVP, in rough priority order**
 
-1. Draft notes: picks, ADP value and rookie-pick ownership for dynasty leagues. Transaction logs then link picks.
+1. Draft notes: specified for 0.2 in "Version 0.2: draft notes" (without ADP, which Sleeper doesn't provide).
 2. History before install: sync seasons before the plugin was first used.
 3. More Bases views (points by position, trade history, which may need one note per transaction).
 4. Playoff brackets from Sleeper's bracket endpoints.
