@@ -5,7 +5,8 @@
  * HTTP: by default `requestUrl` really fetches (for the live tests only). Unit tests install a handler with
  * `__setRequestHandler` and every request goes there instead; `__requests` records the URLs asked for.
  */
-export interface FakeResponse { status: number; json?: unknown }
+/** `text` without `json` is a body that isn't JSON: reading `.json` throws, as in Obsidian. */
+export interface FakeResponse { status: number; json?: unknown; text?: string }
 type Handler = (url: string) => FakeResponse | Promise<FakeResponse>;
 let handler: Handler | null = null;
 export const __requests: string[] = [];
@@ -19,6 +20,10 @@ export async function requestUrl(o: { url: string; throw?: boolean }) {
   __requests.push(o.url);
   if (handler) {
     const r = await handler(o.url);
+    if (r.json === undefined && r.text !== undefined) {
+      const text = r.text;
+      return { status: r.status, text, get json(): unknown { return JSON.parse(text); } };
+    }
     return { status: r.status, json: r.json ?? null, text: JSON.stringify(r.json ?? null) };
   }
   const r = await fetch(o.url);

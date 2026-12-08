@@ -1,0 +1,14 @@
+[
+ {"roster_id": 1, "owner_id": "1200000000000000101", "co_owners": null,
+  "players": ["4046", "6794", "8132", "5012", "9509", "1234", "4017"], "starters": ["4046", "6794", "8132", "5012", "0"], "reserve": ["1234"], "taxi": ["9509"],
+  "settings": {"wins": 8, "losses": 4, "ties": 0, "fpts": 1500, "fpts_decimal": 50, "fpts_against": 1400, "fpts_against_decimal": 25}},
+ {"roster_id": 2, "owner_id": "1200000000000000102", "co_owners": null,
+  "players": ["4034", "7564"], "starters": ["4034", "7564"], "reserve": null,
+  "settings": {"wins": 8, "losses": 4, "ties": 0, "fpts": 1600, "fpts_decimal": 25, "fpts_against": 1500, "fpts_against_decimal": 0}},
+ {"roster_id": 3, "owner_id": null, "co_owners": null,
+  "players": ["KC"], "starters": ["KC"], "reserve": null, "taxi": null,
+  "settings": {"wins": 6, "losses": 5, "ties": 1, "fpts": 1300, "fpts_decimal": 0}},
+ {"roster_id": 4, "owner_id": "1200000000000000103", "co_owners": ["1200000000000000104"],
+  "players": [], "starters": [], "reserve": [], "taxi": [],
+  "settings": {"wins": 6, "losses": 5, "ties": 1, "fpts": 1300, "fpts_decimal": 0, "fpts_against": 1350, "fpts_against_decimal": 5}}
+]

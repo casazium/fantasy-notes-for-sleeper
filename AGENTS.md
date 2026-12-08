@@ -41,17 +41,30 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | --- | --- |
 | `src/main.ts` | Plugin entry: settings tab; later the commands, ribbon icon, status bar and sync lock (milestone 3) |
 | `src/settings.ts` | Settings tab (empty until milestone 3: username with Check, notes folder, last sync time) |
-| `src/sleeper/` *planned, milestone 2* | `client.ts` (fetch wrappers, concurrency cap of 4, retry on 429 and 5xx), `types.ts`, `playerCache.ts`, `nflTeams.ts`, `derive.ts` and `seasons.ts` (pure) |
+| `src/sleeper/client.ts` | Typed wrappers for each endpoint: `requestUrl` only, at most 4 requests in flight, retry with doubling waits on 429, 5xx and network errors |
+| `src/sleeper/types.ts` | API response types, every field optional |
+| `src/sleeper/nflTeams.ts`, `derive.ts`, `seasons.ts` | Team names, the rules in "Deriving values from the API", and league status and weeks to sync (pure) |
+| `src/sleeper/playerCache.ts` *planned, milestone 5* | Trimmed player database with the 24-hour limit |
 | `src/sync/` *planned, milestones 3 to 7* | `syncEngine.ts`, `rollover.ts` (pure), `render/` (one pure renderer per note type), `base.ts` |
 | `src/vault/` *planned, milestone 4* | `index.ts`, `noteWriter.ts`, `sections.ts`, `paths.ts`, `links.ts` |
 | `tests/unit/` | Unit tests (`*.test.ts`) |
 | `tests/live.test.ts` | Opt-in checks against the real Sleeper API |
-| `tests/fixtures/` *planned, milestone 2* | Recorded API responses |
+| `tests/fixtures/` | `recorded/` real responses (anonymised) and `built/` hand-made ones for game data; see its README |
+| `tests/helpers.ts` | Fixture loader and a fake Sleeper server for the shim's `requestUrl` |
 | `test-vault/` | Vault for the manual checks in VERIFY.md |
 
 ## Findings about the Sleeper API
 
 Live checks record what they find here (milestones 3 and 6): the leagues list before a league's draft, the last week, `state.week` in the postseason, the round that holds offseason transactions, and the `waiver` and `commissioner` transaction types.
+
+Found on 2026-12-07 (milestone 2, PROPOSAL.md v4.2):
+
+- `rosters[].settings.fpts_against` and `fpts_against_decimal` are documented but missing before a league has scored games. They are optional; missing means 0.
+- `users[].metadata.team_name` is missing when the manager set no team name. The team is then named after the display name.
+- `state/nfl` also has `league_create_season`, which moves to the next season in December, before `league_season` does. The plugin uses only `league_season`.
+- `/players/nfl` is about 15 MB (12,229 players).
+- A drafted league that hasn't started already has its week 1 schedule, every matchup at 0 points.
+- An unknown username returns 200 with a `null` body; an unknown league ID returns 404 with `null`. The client returns null for both.
 
 ## Releasing
 

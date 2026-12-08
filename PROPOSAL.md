@@ -1,4 +1,4 @@
-# Fantasy Notes for Sleeper: Plugin Proposal (v4.1)
+# Fantasy Notes for Sleeper: Plugin Proposal (v4.2)
 
 Dec 7, 2026 · @Bob · Casazium
 
@@ -14,6 +14,7 @@ It is the third Casazium plugin, after Forecast Journal and Tasklines, and follo
 
 ### Revision history
 
+- **v4.2** (live responses in milestone 2): roster `fpts_against` and `fpts_against_decimal` and the manager's `metadata.team_name` marked optional, because real responses leave them out (before any scored game, and when no team name is set); `league_season` described correctly, with `league_create_season` noted; the player file is about 15 MB, not 5 MB; the test league already has its week 1 schedule.
 - **v4.1:** the league picker also offers the following season and an "Add league by ID or link" field, because a test showed Sleeper does not list a league under its creator's leagues until its draft is done; league `status` is not used for the season; the live test league is described.
 - **v4** (second independent review): milestones reordered so each checkpoint only needs what is already built; "current season" defined per league; notes created only when their data arrived; one file-name collision rule for every note type; generic property names prefixed with `sleeper_`; IDs always quoted strings; dates in US Eastern time; duplicate notes handled; week range from the league's playoff settings; base views specified; username checked with a button; `minAppVersion` chosen explicitly.
 - **v3** (first independent review): links follow moved notes; IDs unique per type; season folders and automatic rollover; plugin owns only its listed properties and marked region; partial-failure rule; auto-sync dropped; derivation rules and lifecycle added.
@@ -21,27 +22,27 @@ It is the third Casazium plugin, after Forecast Journal and Tasklines, and follo
 
 ## Sleeper API
 
-The Sleeper API is free for non-commercial use, read-only and needs no token, so the plugin never handles credentials. The base URL is `https://api.sleeper.app/v1`. Sleeper asks clients to stay under 1,000 calls per minute to avoid an IP block. The all-players file is about 5 MB, so it is cached and fetched at most once a day. All endpoints below were checked against [docs.sleeper.com](https://docs.sleeper.com/) in December 2026.
+The Sleeper API is free for non-commercial use, read-only and needs no token, so the plugin never handles credentials. The base URL is `https://api.sleeper.app/v1`. Sleeper asks clients to stay under 1,000 calls per minute to avoid an IP block. The all-players file is about 15 MB, so it is cached and fetched at most once a day. All endpoints below were checked against [docs.sleeper.com](https://docs.sleeper.com/) in December 2026.
 
 | Purpose | Endpoint | Fields used |
 | --- | --- | --- |
 | Find user | `GET /user/{username}` | `user_id`, `display_name` |
 | User's leagues | `GET /user/{user_id}/leagues/nfl/{season}` | `league_id`, `name`, `season`, `previous_league_id` (may omit leagues: see below) |
 | League settings | `GET /league/{league_id}` | `name`, `season`, `roster_positions`, `scoring_settings.rec`, `settings.playoff_week_start`\*, `settings.playoff_teams`\* |
-| Rosters | `GET /league/{league_id}/rosters` | `roster_id`, `owner_id`, `co_owners`\*, `players`, `starters`, `reserve`, `taxi`\*, `settings.wins/losses/ties/fpts/fpts_decimal/fpts_against/fpts_against_decimal` |
-| Managers | `GET /league/{league_id}/users` | `user_id`, `display_name`, `metadata.team_name` |
+| Rosters | `GET /league/{league_id}/rosters` | `roster_id`, `owner_id`, `co_owners`\*, `players`, `starters`, `reserve`, `taxi`\*, `settings.wins/losses/ties/fpts/fpts_decimal`, `settings.fpts_against`\*, `settings.fpts_against_decimal`\* |
+| Managers | `GET /league/{league_id}/users` | `user_id`, `display_name`, `metadata.team_name`\* |
 | Matchups | `GET /league/{league_id}/matchups/{week}` | `roster_id`, `matchup_id`, `points`, `starters` |
 | Transactions | `GET /league/{league_id}/transactions/{round}` | `type`, `status`, `created`, `roster_ids`, `adds`, `drops`, `draft_picks`, `waiver_budget`, `settings.waiver_bid` |
 | Player database | `GET /players/nfl` | `first_name`, `last_name`, `position`, `team`, `injury_status` |
 | Season and week | `GET /state/nfl` | `season`, `league_season`, `week`, `season_type` |
 
-\* Seen in real responses but not in Sleeper's docs. Treat as optional: a missing value means empty (or, for the playoff settings, the fallback in "Weeks to sync").
+\* Optional: either not in Sleeper's docs but seen in real responses (`co_owners`, `taxi`, the playoff settings), or in the docs but left out of real responses (`fpts_against` and `fpts_against_decimal` until the league has scored games, `metadata.team_name` when the manager has set none). A missing value means empty, 0 for points against, the display name for a team name, or, for the playoff settings, the fallback in "Seasons".
 
 **The leagues list leaves out leagues before their draft.** In December 2026 a newly created 2027 dynasty league was returned by `GET /league/{league_id}` while it was `pre_draft`, but not by its creator's `GET /user/{user_id}/leagues/nfl/2027` or `/2026`. Once its draft completed, it appeared in the 2027 list. The picker therefore never relies on that list alone (feature 2). Milestone 3 records this in AGENTS.md.
 
 **A league's `status` is not the NFL calendar.** The same 2027 league became `in_season` as soon as its draft finished, while `state/nfl` was still in the 2026 regular season. League status in "Seasons" therefore comes only from `state/nfl` and the league's `season`, never from the league's own `status`.
 
-**The live test league** (`SLEEPER_TEST_LEAGUE_ID`) is a 10-team PPR 2027 dynasty league with one human manager and nine teams without an owner, drafted in full (23 players per roster). It covers rosters, managers, orphan teams and the "Not started" status, but has no matchups, standings or transactions until the 2027 season; those are covered by recorded fixtures.
+**The live test league** (`SLEEPER_TEST_LEAGUE_ID`) is a 10-team PPR 2027 dynasty league with one human manager and nine teams without an owner, drafted in full (23 players per roster). It covers rosters, managers, orphan teams and the "Not started" status. Its week 1 schedule already exists (every matchup at 0 points), but it has no scored games, standings or transactions until the 2027 season; those are covered by fixtures built by hand in the documented format.
 
 `round` in the transactions endpoint is the week. The docs list transaction types `trade` and `free_agent`; `waiver` and `commissioner` also occur in practice and are confirmed with a live test in milestone 6. An unknown type is listed with its raw type name, not dropped.
 
@@ -69,7 +70,7 @@ All notes use frontmatter properties (schema below) so Bases and Dataview can qu
 
 ## Seasons
 
-- **`state/nfl` fields.** `season` is the NFL season being played or last played. `league_season` is the season new leagues are created for; in the offseason it is one ahead of `season`.
+- **`state/nfl` fields.** `season` is the NFL season being played or last played. `league_season` is the active season for leagues: during the season it equals `season`, and in the offseason it moves one ahead (milestone 6 records when). `league_create_season`, the season new leagues are created for, moves earlier (it was already 2027 in December 2026) and is not used.
 - **A league's season** is its own `season` field. "Current" always means the season of each tracked league, never a global value. A player's `rostered_by` and `sleeper_leagues` list the teams and leagues in the tracked leagues, whatever their seasons.
 - **League status** decides which weeks are synced:
 
@@ -322,7 +323,7 @@ Claude Code should work through these in order, each on a feature branch with a 
 | API changes or rate limits tighten | Sync breaks | All calls in `client.ts`; live tests catch drift; cache aggressively; retry with backoff |
 | Undocumented fields (`co_owners`, `taxi`, playoff settings) disappear | Wrong team, roster or week data | Treated as optional with stated fallbacks; live tests watch them |
 | Seasonal use (September to January) | Low activity off-season | Keep maintenance light; rollover keeps dynasty leagues working year to year |
-| Large player file (about 5 MB) on mobile | Slow first sync | Fetch once, keep a trimmed cache, refresh at most daily |
+| Large player file (about 15 MB) on mobile | Slow first sync | Fetch once, keep a trimmed cache, refresh at most daily |
 | Users edit generated notes | Lost edits or duplicates | The plugin owns only its listed properties and marked region; matching by ID; duplicates reported, not written |
 | Sleeper branding and terms | Listing risk | Use the name descriptively only. Sleeper's API is free for non-commercial use, so the plugin stays free with no paid tier. Check the terms again before the directory submission |
 

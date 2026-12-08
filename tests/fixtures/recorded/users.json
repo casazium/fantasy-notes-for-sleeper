@@ -1,0 +1,15 @@
+[
+ {
+  "avatar": null,
+  "display_name": "test_manager",
+  "is_bot": false,
+  "is_owner": true,
+  "league_id": "1100000000000000001",
+  "metadata": {
+   "allow_pn": "on",
+   "mention_pn": "on"
+  },
+  "settings": null,
+  "user_id": "1100000000000000101"
+ }
+]
