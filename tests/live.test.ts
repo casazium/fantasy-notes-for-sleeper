@@ -13,6 +13,8 @@ import { __setRequestHandler } from "obsidian";
 import { SleeperClient } from "../src/sleeper/client";
 import { myRoster, pairings, rosterSlots, scoringType, standings, teamName } from "../src/sleeper/derive";
 import { lastWeek, leagueStatus, pickerSeasons, weeksToSync } from "../src/sleeper/seasons";
+import { checkUsername, loadPickerSeasons, lookupLeague } from "../src/sleeper/account";
+import { runSync } from "../src/sync/syncEngine";
 
 const username = process.env.SLEEPER_TEST_USERNAME;
 const leagueId = process.env.SLEEPER_TEST_LEAGUE_ID;
@@ -110,5 +112,37 @@ describe("live Sleeper API", { timeout: 180_000, skip }, () => {
   it("an unknown user or league is null, not an error", async () => {
     assert.equal(await c.getUser("no-such-user-fnfs-0000"), null);
     assert.equal(await c.getLeague("1"), null);
+  });
+});
+
+describe("settings, league picker and sync shell against the live API", { skip }, () => {
+  __setRequestHandler(null);
+  const c = new SleeperClient();
+
+  it("Check resolves the username, and the picker lists three seasons", async () => {
+    const r = await checkUsername(c, username as string);
+    assert.ok("user" in r, "username not found");
+    const picker = await loadPickerSeasons(c, r.user.userId);
+    assert.deepEqual(picker.errors, []);
+    assert.equal(picker.seasons.length, 3);
+    // Sleeper leaves a league out of this list until its draft is done (PROPOSAL.md), so this is logged, not required.
+    const listed = picker.seasons.find((s) => s.leagues.some((l) => l.id === leagueId));
+    console.log("   picker seasons:", picker.seasons.map((s) => `${s.season}=${s.leagues.length}`).join(" "),
+      "test league listed in:", listed?.season ?? "none");
+  });
+
+  it("the test league can be added by its ID and by its address", async () => {
+    for (const text of [leagueId as string, `https://sleeper.com/leagues/${leagueId}/team`, `https://sleeper.com/beta/leagues/${leagueId}`]) {
+      const r = await lookupLeague(c, text);
+      assert.ok("league" in r && r.league.id === leagueId && r.league.name && /^\d{4}$/.test(r.league.season), `lookup failed for ${text}`);
+    }
+    const invite = await lookupLeague(c, "https://sleeper.com/i/AbCdEf123");
+    assert.ok("error" in invite);
+  });
+
+  it("a sync of the test league fetches it without errors and writes nothing", async () => {
+    const r = await runSync(c, [{ id: leagueId as string, name: "test league", season: "" }]);
+    assert.deepEqual(r.errors, []);
+    assert.deepEqual([r.created, r.updated, r.unchanged, r.leagues.length], [0, 0, 0, 1]);
   });
 });

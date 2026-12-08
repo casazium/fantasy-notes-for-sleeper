@@ -17,7 +17,7 @@ if (process.argv.includes("--live") || process.env.LIVE) files.push(path.join("t
 
 // The coverage target is the plugin's logic. The UI (plugin entry, settings tab, league picker) needs a
 // real Obsidian window, so it's checked by hand in a test vault (VERIFY.md) and left out of the numbers.
-const UI = ["src/main.ts", "src/settings.ts"];
+const UI = ["src/main.ts", "src/settings.ts", "src/leaguePicker.ts"];
 const args = ["--import", "./tests/register.mjs", "--enable-source-maps", "--test"];
 if (coverage) {
   args.push(

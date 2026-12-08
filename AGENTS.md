@@ -30,7 +30,7 @@ Live tests read the account to test against from `SLEEPER_TEST_USERNAME` and `SL
 - **Mobile:** no Node APIs in `src/`, no regex lookbehind (unsupported on iOS before 16.4). Keep `isDesktopOnly: false`.
 - **Startup:** `onload` registers commands, the ribbon icon and the settings tab and does nothing else.
 - **No runtime dependencies** unless a pull request justifies one.
-- **`minAppVersion` is 1.10.3**, the first public Obsidian whose Bases supports group-by. No version checks in code. The settings tab gives declarative definitions for 1.13+ and draws them in `display()` for older versions, like Forecast Journal.
+- **`minAppVersion` is 1.10.3**, the first public Obsidian whose Bases supports group-by. No version checks in code, with one exception: the settings tab gives declarative definitions for 1.13+ and draws them in `display()` for older versions, like Forecast Journal, and its `refresh()` redraws with `update()` behind `requireApiVersion("1.13.0")`, because that method is new in 1.13 and lint requires the guard.
 - **Pure modules stay importable by Node:** `import type` for type-only imports, and no TypeScript parameter properties in files tests import.
 
 ## Layout
@@ -39,13 +39,17 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 
 | File | Role |
 | --- | --- |
-| `src/main.ts` | Plugin entry: settings tab; later the commands, ribbon icon, status bar and sync lock (milestone 3) |
-| `src/settings.ts` | Settings tab (empty until milestone 3: username with Check, notes folder, last sync time) |
+| `src/main.ts` | Plugin entry: settings tab, "Sync now" command and ribbon icon, status bar, first-run behaviour |
+| `src/settings.ts` | Settings tab: username with Check, tracked leagues, notes folder, last sync time |
+| `src/settingsData.ts` | Saved settings (`data.json`) and reading them back safely (pure) |
+| `src/leaguePicker.ts` | League picker modal: leagues by season and "Add league by ID or link" |
 | `src/sleeper/client.ts` | Typed wrappers for each endpoint: `requestUrl` only, at most 4 requests in flight, retry with doubling waits on 429, 5xx and network errors |
 | `src/sleeper/types.ts` | API response types, every field optional |
+| `src/sleeper/account.ts` | Check a username, list the picker's seasons, look up a league by ID or link |
 | `src/sleeper/nflTeams.ts`, `derive.ts`, `seasons.ts` | Team names, the rules in "Deriving values from the API", and league status and weeks to sync (pure) |
 | `src/sleeper/playerCache.ts` *planned, milestone 5* | Trimmed player database with the 24-hour limit |
-| `src/sync/` *planned, milestones 3 to 7* | `syncEngine.ts`, `rollover.ts` (pure), `render/` (one pure renderer per note type), `base.ts` |
+| `src/sync/syncEngine.ts` | One sync run, its notice and the lock. Milestone 3 fetches the leagues and writes no notes |
+| `src/sync/` *planned, milestones 5 to 7* | `rollover.ts` (pure), `render/` (one pure renderer per note type), `base.ts` |
 | `src/vault/` *planned, milestone 4* | `index.ts`, `noteWriter.ts`, `sections.ts`, `paths.ts`, `links.ts` |
 | `tests/unit/` | Unit tests (`*.test.ts`) |
 | `tests/live.test.ts` | Opt-in checks against the real Sleeper API |
@@ -65,6 +69,10 @@ Found on 2026-12-07 (milestone 2, PROPOSAL.md v4.2):
 - `/players/nfl` is about 15 MB (12,229 players).
 - A drafted league that hasn't started already has its week 1 schedule, every matchup at 0 points.
 - An unknown username returns 200 with a `null` body; an unknown league ID returns 404 with `null`. The client returns null for both.
+
+Found on 2026-12-08 (milestone 3):
+
+- **The leagues list leaves out a league until its draft is done.** In December 2026 a new 2027 dynasty league was returned by `GET /league/{league_id}` while `pre_draft`, but not by its creator's `GET /user/{user_id}/leagues/nfl/2027` or `/2026`. After its draft it is listed under 2027 (the live test logs where it appears). The picker therefore also has "Add league by ID or link", and shows tracked leagues the list leaves out.
 
 ## Releasing
 
