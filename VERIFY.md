@@ -147,3 +147,13 @@ Desktop test vault, Obsidian 1.15.1, on 2026-12-08, after copying this branch's 
 - **First sync:** 0 created, 10 updated (every team note gains its Draft picks section), 233 unchanged, no errors. The test league is dynasty with 3 future rounds and its 2027 draft is done, so each team lists `2028`, `2029` and `2030`: round 1, round 2, round 3. It has no traded picks, so no team shows another team's pick or "Traded away".
 - **Second sync:** 0 created, 0 updated, 243 unchanged.
 - Not checked live: traded future picks and a traded pick in the transaction log (the test league has no trades). Unit tests cover them with `built/traded-picks.json` and `built/transactions-3.json`.
+
+## 0.2.0 release test pass
+
+Run on 2026-12-08 for 0.2.0 (RELEASE.md's "Full test pass"): `main` at the merge of milestone D3, plus the version bump.
+
+1. **Automated:** `npm run lint` (no warnings), `npm run build`, `npm run test:coverage` (235 pass; lines 96.2, branches 98.3, functions 100) and `npm run test:zones` pass.
+2. **Live API:** `npm run test:live` passes (245).
+3. **Desktop:** the "Milestone D2" and "Milestone D3" checks above, whose builds match this commit's source (`main` has the same tree as the D3 branch). Each ended with a second sync that wrote no file.
+4. **Android emulator and iPhone:** not rerun. 0.2 adds requests and notes but no new UI or platform code; mobile sync was checked for 0.1.0.
+5. **Release notes:** `CHANGELOG.md` has a 0.2.0 section.
