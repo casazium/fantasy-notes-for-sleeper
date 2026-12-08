@@ -1,7 +1,6 @@
 /**
  * One sync run, in the steps of PROPOSAL.md's "How a sync runs": fetch, index, decide, resolve every
- * file, render and write, report. Matchup and transaction notes arrive in milestone 6, season
- * rollover in milestone 7.
+ * file, render and write, report. Season rollover arrives in milestone 7.
  */
 import type { App } from "obsidian";
 import type { TrackedLeague } from "../settingsData";
@@ -9,16 +8,20 @@ import { errorText } from "../sleeper/account";
 import type { SleeperClient } from "../sleeper/client";
 import { rosteredPlayers } from "../sleeper/derive";
 import type { PlayerCache } from "../sleeper/playerCache";
-import type { League, LeagueUser, NflState, Player, Roster } from "../sleeper/types";
+import { weeksToSync } from "../sleeper/seasons";
+import type { League, LeagueUser, Matchup, NflState, Player, Roster, Transaction } from "../sleeper/types";
 import { NoteIndex, waitForMetadata } from "../vault/index";
 import { bodyLink, cleanDisplay, linkMaker, propertyLink } from "../vault/links";
 import { resolveNote, writeNote, type NoteToResolve } from "../vault/noteWriter";
-import { leagueFolders, noteFolder } from "../vault/paths";
+import { leagueFolders, noteFolder, weekName } from "../vault/paths";
 import { ensureBase } from "./base";
-import { leagueModel, type Links, type NoteRef, type Rendered } from "./render/common";
+import { leagueModel, type LeagueModel, type Links, type NoteRef, type Rendered } from "./render/common";
 import { renderLeague } from "./render/league";
+import { renderMatchup } from "./render/matchup";
 import { renderPlayer, type Rostering } from "./render/player";
 import { displayName, renderTeam } from "./render/team";
+import { renderTransactions } from "./render/transactions";
+import { matchupWeeksToFetch, transactionRounds } from "./weeks";
 
 /** A tracked league whose settings, users and rosters all arrived. */
 export interface FetchedLeague {
@@ -106,6 +109,37 @@ async function fetchLeague(client: SleeperClient, t: TrackedLeague, errors: stri
   return { tracked: t, league, users, rosters };
 }
 
+/** A league's game data from this sync: the matchups of each week fetched, and its transactions if every round arrived. */
+interface GameData {
+  matchups: Map<number, Matchup[]>;
+  transactions: Transaction[] | null;
+}
+
+/**
+ * Matchups for the weeks that need them, and every round of transactions, for one league.
+ * A failed week only loses that week's note; a failed round loses the transactions note.
+ */
+async function fetchGameData(client: SleeperClient, m: LeagueModel, weeks: readonly number[], hasNote: (week: number) => boolean, label: string, errors: string[]): Promise<GameData> {
+  const matchups = new Map<number, Matchup[]>();
+  const rounds = transactionRounds(weeks);
+  const byRound: (Transaction[] | null)[] = rounds.map(() => null);
+  await Promise.all([
+    ...matchupWeeksToFetch(weeks, hasNote).map((w) =>
+      client.getMatchups(m.id, w).then(
+        (list) => { matchups.set(w, list); },
+        (e) => { errors.push(`${label}: week ${w} matchups: ${errorText(e)}`); },
+      )),
+    ...rounds.map((r, i) =>
+      client.getTransactions(m.id, r).then(
+        (list) => { byRound[i] = list; },
+        (e) => { errors.push(`${label}: week ${r} transactions: ${errorText(e)}`); },
+      )),
+  ]);
+  // Every round must arrive, in round order, so the note never loses entries or reorders them.
+  const transactions = byRound.every((r) => r !== null) ? byRound.flat() : null;
+  return { matchups, transactions };
+}
+
 interface Job {
   path: string;
   file: Awaited<ReturnType<typeof resolveNote>>["file"];
@@ -139,6 +173,20 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
   const models = fetched.map((f) => leagueModel(f.tracked.id, f.league, f.users, f.rosters, ctx.userId));
   const folders = leagueFolders(ctx.folder, models.map((m) => ({ id: m.id, name: m.name, season: m.season })), index.leagueFolderOwners());
 
+  // Matchups and transactions, once the index says which weeks already have a note.
+  const state = result.state;
+  const games = new Map<string, GameData>();
+  if (state) {
+    await Promise.all(fetched.map(async (f, i) => {
+      const m = models[i];
+      const weeks = weeksToSync(f.league.season ?? f.tracked.season, state, f.league.settings);
+      const label = `${f.tracked.name}${f.tracked.season ? ` (${f.tracked.season})` : ""}`;
+      games.set(m.id, await fetchGameData(ctx.client, m, weeks, (w) => index.get("matchup", `${m.id}:${w}`) !== undefined, label, result.errors));
+    }));
+  } else if (models.length > 0) {
+    result.info.push("Matchup and transaction notes were not updated, because the season and week didn't arrive.");
+  }
+
   const jobs: Job[] = [];
   const resolve = async (note: NoteToResolve, render: Job["render"]) => {
     try {
@@ -152,6 +200,20 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
   for (const m of models) {
     const folder = folders.get(m.id) ?? ctx.folder;
     await resolve({ type: "league", id: m.id, folder, name: m.name }, (links) => renderLeague(m, links));
+  }
+  for (const m of models) {
+    const g = games.get(m.id);
+    if (!g) continue;
+    const leagueFolder = folders.get(m.id) ?? ctx.folder;
+    const folder = noteFolder("matchup", ctx.folder, leagueFolder);
+    for (const [week, list] of [...g.matchups].sort((a, b) => a[0] - b[0])) {
+      await resolve({ type: "matchup", id: `${m.id}:${week}`, folder, name: weekName(week) }, (links) => renderMatchup(m, week, list, links));
+    }
+    const txs = g.transactions;
+    if (txs && players) {
+      const db = players;
+      await resolve({ type: "transactions", id: m.id, folder: noteFolder("transactions", ctx.folder, leagueFolder), name: "Transactions" }, (links) => renderTransactions(m, txs, db, links));
+    }
   }
   if (players) {
     const db = players;
@@ -180,7 +242,7 @@ async function writeNotes(ctx: SyncContext, result: SyncResult): Promise<void> {
       result.info.push("Player notes were not updated, because some leagues' data didn't arrive.");
     }
   } else {
-    result.info.push("Team and player notes were not updated, because the player database didn't arrive.");
+    result.info.push("Team, player and transaction notes were not updated, because the player database didn't arrive.");
   }
 
   const lm = linkMaker(app);

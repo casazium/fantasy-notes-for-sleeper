@@ -5,7 +5,9 @@ import { cell, leagueModel, seasonProperty, type Links } from "../../src/sync/re
 import { renderLeague, STANDINGS_NOTE } from "../../src/sync/render/league";
 import { displayName, renderTeam } from "../../src/sync/render/team";
 import { renderPlayer } from "../../src/sync/render/player";
-import type { League, LeagueUser, Player, Roster } from "../../src/sleeper/types";
+import { renderMatchup } from "../../src/sync/render/matchup";
+import { renderTransactions } from "../../src/sync/render/transactions";
+import type { League, LeagueUser, Matchup, Player, Roster, Transaction } from "../../src/sleeper/types";
 
 /** Links that show what they point at, so the expected text is easy to read. */
 const links: Links = {
@@ -150,6 +152,83 @@ describe("renderPlayer", () => {
     const r = renderPlayer("9", { team: "XYZ", injury_status: "IR." }, [], links);
     assert.equal(r.properties.position, null);
     assert.match(r.body, /^\*\*XYZ\.\*\* IR\.\n/);
+  });
+});
+
+describe("renderMatchup", () => {
+  it("writes one row per game with both teams linked, and the teams without a game", () => {
+    const r = renderMatchup(model, 13, fixture<Matchup[]>("built/matchups-13.json"), links);
+    assert.deepEqual(r.properties, {
+      sleeper_type: "matchup", sleeper_id: `${B}:13`, sleeper_league: `P[league:${B}|Built Test League]`, sleeper_season: 2026, sleeper_week: 13, pairings: 2,
+    });
+    assert.equal(r.body, [
+      `**Week 13** · B[league:${B}|Built Test League] · 2026 season`,
+      "",
+      "| Team | Points | Opponent | Points |",
+      "| --- | ---: | --- | ---: |",
+      // Roster 5 isn't in the rosters: it is named by its ID.
+      `| B[team:${B}:2\\|bravo_mgr] | 98.10 | B[team:${B}:5\\|Team 5] | 87.66 |`,
+      `| B[team:${B}:1\\|Gridiron \\| Gang [#1]] | 120.42 | B[team:${B}:3\\|Team 3] | 101.00 |`,
+      "",
+      `No game: B[team:${B}:4|delta_mgr]`,
+    ].join("\n"));
+  });
+
+  it("says when a week has no games, lists only byes, and shows a lone side without an opponent", () => {
+    const none = renderMatchup(leagueModel("9", {}, [], [], ""), 1, [], links);
+    assert.equal(none.body, "**Week 1** · B[league:9|League 9]\n\nNo games this week.");
+    assert.equal(none.properties.pairings, 0);
+    assert.equal(none.properties.sleeper_season, null);
+    const byes = renderMatchup(model, 17, [{ roster_id: 1, matchup_id: null }, { roster_id: 2 }, { matchup_id: 3 }], links);
+    assert.match(byes.body, /2026 season\n\nNo game: B\[team:\d+:1\|Gridiron \| Gang \[#1\]\], B\[team:\d+:2\|bravo_mgr\]$/);
+    const lone = renderMatchup(model, 2, [{ roster_id: 3, matchup_id: 7 }], links);
+    assert.match(lone.body, /\| B\[team:\d+:3\\\|Team 3\] \| 0\.00 \| \(no opponent\) \|  \|$/);
+  });
+});
+
+describe("renderTransactions", () => {
+  const txs = fixture<Transaction[]>("built/transactions-3.json");
+  const name = (id: string) => displayName(id, players);
+
+  it("lists completed transactions newest first, with dates, teams, players, picks and FAAB", () => {
+    const r = renderTransactions(model, txs, players, links);
+    assert.deepEqual(r.properties, {
+      sleeper_type: "transactions", sleeper_id: B, sleeper_league: `P[league:${B}|Built Test League]`, sleeper_season: 2026, sleeper_count: 4,
+    });
+    const team = (n: number, t: string) => `B[team:${B}:${n}|${t}]`;
+    const player = (id: string) => `B[player:${id}|${name(id)}]`;
+    assert.equal(r.body, [
+      `**Transactions** · B[league:${B}|Built Test League] · 2026 season`,
+      "",
+      "Newest first. Dates are US Eastern time.",
+      "",
+      `- **2026-12-06 · Commissioner move:** ${team(3, "Team 3")} drops ${player("1111")}.`,
+      `- **2026-10-01 · Waiver claim:** ${team(1, "Gridiron | Gang [#1]")} adds ${player("8132")} ($22 bid) and drops ${player("9999")}.`,
+      `- **2026-10-01 · Free agent:** ${team(2, "bravo_mgr")} adds ${player("7564")}.`,
+      `- **2026-09-19 · Trade:** ${team(1, "Gridiron | Gang [#1]")} gets ${player("4034")}; ${team(2, "bravo_mgr")} gets ${player("6794")}, 2027 round 1 (Team 3's pick) and $15 FAAB.`,
+    ].join("\n"));
+  });
+
+  it("says when there are none, and keeps unknown types and empty moves", () => {
+    const empty = renderTransactions(leagueModel("9", {}, [], [], ""), [], {}, links);
+    assert.equal(empty.body, "**Transactions** · B[league:9|League 9]\n\nNo completed transactions yet.");
+    assert.equal(empty.properties.sleeper_count, 0);
+    const odd = renderTransactions(model, [
+      { type: "swap_thing", status: "complete", created: 2, roster_ids: [9], adds: { "4046": 9 } },
+      { status: "complete", created: 1, roster_ids: [] },
+      { type: "waiver", status: "complete", roster_ids: [4], adds: { "1": 4, "2": 4 }, drops: { "3": 4 }, draft_picks: [{ round: 2, owner_id: 4 }] },
+    ], { "1": { first_name: "A", last_name: "One" } }, links);
+    assert.equal(odd.body.split("\n").slice(4).join("\n"), [
+      `- **1969-12-31 · swap_thing:** B[team:${B}:9|Team 9] adds B[player:4046|Player 4046].`,
+      "- **1969-12-31 · Unknown type:** no players, picks or FAAB moved.",
+      `- **Waiver claim:** B[team:${B}:4|delta_mgr] adds B[player:1|A One], B[player:2|Player 2] and ? round 2 (unknown team's pick) and drops B[player:3|Player 3].`,
+    ].join("\n"));
+  });
+
+  it("keeps Sleeper's order for entries made at the same time", () => {
+    const same = [1, 2, 3].map((n) => ({ type: "free_agent", status: "complete", created: 5, roster_ids: [n], adds: { [`${n}`]: n } }));
+    const order = renderTransactions(model, same, {}, links).body.split("\n").slice(4).map((l) => l.match(/team:\d+:(\d)/)?.[1]);
+    assert.deepEqual(order, ["1", "2", "3"]);
   });
 });
 

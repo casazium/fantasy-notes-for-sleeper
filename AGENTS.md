@@ -49,7 +49,8 @@ Files marked *planned* arrive in the milestone named; the layout follows PROPOSA
 | `src/sleeper/nflTeams.ts`, `derive.ts`, `seasons.ts` | Team names, the rules in "Deriving values from the API", and league status and weeks to sync (pure) |
 | `src/sleeper/playerCache.ts` | The player database trimmed to five fields, in `players.json` in the plugin's folder, fetched at most once a day |
 | `src/sync/syncEngine.ts` | One sync run (fetch, index, decide, resolve every file, render and write), its notice and the lock |
-| `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`: pure renderers; matchup and transactions in milestone 6 |
+| `src/sync/render/` | `common.ts` (league model, links), `league.ts`, `team.ts`, `player.ts`, `matchup.ts`, `transactions.ts`: pure renderers |
+| `src/sync/weeks.ts` | Which matchup weeks and transaction rounds a sync fetches (pure) |
 | `src/sync/base.ts` | `Sleeper.base` content, `ensureBase` and `recreateBase` |
 | `src/sync/rollover.ts` *planned, milestone 7* | Follow `previous_league_id` into a new season (pure) |
 | `src/vault/index.ts` | (`sleeper_type`, `sleeper_id`) to file from every note's frontmatter, duplicates (oldest wins), taken paths, `waitForMetadata` |
@@ -78,6 +79,13 @@ Found on 2026-12-07 (milestone 2, PROPOSAL.md v4.2):
 Found on 2026-12-08 (milestone 3):
 
 - **The leagues list leaves out a league until its draft is done.** In December 2026 a new 2027 dynasty league was returned by `GET /league/{league_id}` while `pre_draft`, but not by its creator's `GET /user/{user_id}/leagues/nfl/2027` or `/2026`. After its draft it is listed under 2027 (the live test logs where it appears). The picker therefore also has "Add league by ID or link", and shows tracked leagues the list leaves out.
+
+Found on 2026-12-08 (milestone 6), with the test league (10 teams, `playoff_week_start` 15, `playoff_teams` 6, so the last week is 17):
+
+- **The last week.** Matchups exist for weeks 1 to 18, every one at 0 points before the season; week 18 is past the league's last week and still has a full schedule, and weeks 0 and 19 are empty lists. So Sleeper's schedule doesn't show where a league's season ends, and the plugin keeps the formula in PROPOSAL.md (17 here).
+- **`state.week`** was 14 on Tuesday 8 December while `display_week` was 13: `week` moves to the next week early in the week, before that week's games. The current week's matchup note therefore exists before its games are played, as PROPOSAL.md's test list expects. The plugin uses only `week`.
+- **Transaction rounds** 0, 1 and 2 return 200 with an empty list for a league without transactions.
+- **Not yet observable:** what `state.week` and `season_type` do in the NFL postseason (January), which round holds offseason transactions, and the `waiver` and `commissioner` types (the test league has no transactions until its 2027 season, and the test account has no 2026 league). `npm run test:live` logs all of these for the test league and every league the test user has in `league_season`; run it in January and after a real league's first waiver run, and record the results here. Until then the plugin fetches round 1 for a league that hasn't started, and unit tests use the hand-made `built/transactions-3.json`.
 
 ## Releasing
 
