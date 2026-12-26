@@ -148,6 +148,11 @@ describe("lookupLeague", () => {
     assert.deepEqual(await lookupLeague(client(), "42"), { league: { id: "42", name: "Bare", season: "" } });
   });
 
+  it("rejects a league of another sport", async () => {
+    serve({ "/league/42": ok({ league_id: "42", name: "Hoops", season: "2026", sport: "nba" }) });
+    assert.deepEqual(await lookupLeague(client(), "42"), { error: '"Hoops" isn\'t an NFL league. Only NFL leagues can be synced.' });
+  });
+
   it("rejects an invite link without a request", async () => {
     serve({});
     assert.deepEqual(await lookupLeague(client(), "https://sleeper.com/i/AbCdEf"), { error: INVALID_LEAGUE_MESSAGE });

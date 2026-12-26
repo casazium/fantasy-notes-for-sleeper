@@ -88,13 +88,17 @@ export function withTracked(seasons: readonly PickerSeason[], tracked: readonly 
   return out.sort(bySeasonDesc);
 }
 
-/** The league a pasted ID or link names, or why it can't be added. */
+/**
+ * The league a pasted ID or link names, or why it can't be added. An ID doesn't
+ * say its sport, and other sports' player IDs are also NFL players' IDs, so only NFL leagues are accepted.
+ */
 export async function lookupLeague(client: SleeperClient, text: string): Promise<{ league: TrackedLeague } | { error: string }> {
   const parsed = parseLeagueId(text);
   if ("error" in parsed) return parsed;
   try {
     const league = await client.getLeague(parsed.id);
     const tracked = league ? toTracked({ ...league, league_id: league.league_id || parsed.id }) : null;
+    if (tracked && league?.sport && league.sport !== "nfl") return { error: `"${tracked.name}" isn't an NFL league. Only NFL leagues can be synced.` };
     return tracked ? { league: tracked } : { error: `There is no Sleeper league with the ID ${parsed.id}.` };
   } catch (e) {
     return { error: errorText(e) };

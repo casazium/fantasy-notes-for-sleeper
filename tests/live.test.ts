@@ -71,7 +71,7 @@ describe("live Sleeper API", { timeout: 180_000, skip }, () => {
       c.getLeague(id), c.getRosters(id), c.getLeagueUsers(id), c.getMatchups(id, 1), c.getTransactions(id, 1), c.getState(), c.getUser(username as string),
     ]);
     assert.ok(league, "test league not found");
-    hasFields("league", league, ["name", "season", "roster_positions", "scoring_settings.rec", "previous_league_id"]);
+    hasFields("league", league, ["name", "season", "sport", "roster_positions", "scoring_settings.rec", "previous_league_id"]);
     logOptional("league.settings", league.settings ?? {}, ["playoff_week_start", "playoff_teams"]);
 
     assert.ok(rosters.length > 0, "no rosters");

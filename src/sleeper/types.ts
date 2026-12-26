@@ -25,6 +25,8 @@ export interface League {
   league_id?: string;
   name?: string;
   season?: string;
+  /** "nfl", or another sport Sleeper runs leagues for, which the plugin doesn't support. */
+  sport?: string;
   previous_league_id?: string | null;
   roster_positions?: string[] | null;
   scoring_settings?: { rec?: number | null } | null;
